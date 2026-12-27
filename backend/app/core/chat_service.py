@@ -2,6 +2,12 @@
 
 from backend.app.core.schemas import Conversation, Message
 from backend.app.llm.base import LLMProvider
+from backend.app.core.exceptions import (
+    AQLAIError,
+    InvalidMessageError,
+    ProviderUnavailableError,
+    InvalidProviderResponseError,
+)
 
 
 class ChatService:
@@ -15,17 +21,36 @@ class ChatService:
         content: str
     ) -> Message:
 
-        user_message = Message("user", content)
+        try:
+            user_message = Message("user", content)
+
+        except (ValueError, TypeError) as error:
+            raise InvalidMessageError(
+                "Invalid user message"
+            ) from error
 
         history = (*conversation.messages, user_message)
 
-        response = self.provider.generate(history)
+        try:
+            response = self.provider.generate(history)
+
+        except AQLAIError:
+            raise
+
+        except (TimeoutError, ConnectionError, RuntimeError) as error:
+            raise ProviderUnavailableError(
+                "AI provider is currently unavailable"
+            ) from error
 
         if not isinstance(response, Message):
-            raise TypeError("Provider must return a Message")
+            raise InvalidProviderResponseError(
+                "Provider must return a Message"
+            )
 
         if response.role != "assistant":
-            raise ValueError("Provider must return an assistant message")
+            raise InvalidProviderResponseError(
+                "Provider must return an assistant message"
+            )
 
         conversation.messages.extend([
             user_message,
