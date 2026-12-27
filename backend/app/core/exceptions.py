@@ -15,3 +15,19 @@ class ProviderUnavailableError(AQLAIError, RuntimeError):
 
 class InvalidProviderResponseError(AQLAIError, ValueError):
     """Provider returned an invalid response."""
+
+
+class APIConnectionError(ProviderUnavailableError):
+    """HTTP connection or timeout failure."""
+
+
+class APIResponseError(AQLAIError):
+    """Invalid HTTP API response."""
+
+
+class APIStatusError(APIResponseError):
+    """Unsuccessful HTTP status code."""
+
+    def __init__(self, status_code: int) -> None:
+        self.status_code = status_code
+        super().__init__(f"HTTP error: {status_code}")
