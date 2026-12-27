@@ -1,6 +1,7 @@
 """AQL AI application entry point."""
 
 from backend.app.core.config import load_settings
+from backend.app.core.logger import configure_logging, get_logger
 
 APP_NAME = "AQL AI"
 APP_VERSION = "0.1.0"
@@ -9,6 +10,8 @@ APP_STATUS = "Development"
 
 def main():
     settings = load_settings()
+    configure_logging(debug=settings["debug"])
+    get_logger("main").info("application_started")
 
     print("=" * 45)
     print(f"Welcome to {settings['app_name']}")
