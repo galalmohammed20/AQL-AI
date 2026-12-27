@@ -1,4 +1,4 @@
-"""Conversation repository interfaces and implementations."""
+"""Conversation repository interfaces."""
 
 from abc import ABC, abstractmethod
 from uuid import uuid4
@@ -14,6 +14,14 @@ class ConversationRepository(ABC):
 
     @abstractmethod
     def get(self, conversation_id: str) -> Conversation:
+        raise NotImplementedError
+
+    @abstractmethod
+    def save(
+        self,
+        conversation_id: str,
+        conversation: Conversation
+    ) -> None:
         raise NotImplementedError
 
 
@@ -35,3 +43,14 @@ class InMemoryConversationRepository(ConversationRepository):
             raise KeyError("Conversation not found")
 
         return self.conversations[conversation_id]
+
+    def save(
+        self,
+        conversation_id: str,
+        conversation: Conversation
+    ) -> None:
+
+        if conversation_id not in self.conversations:
+            raise KeyError("Conversation not found")
+
+        self.conversations[conversation_id] = conversation
