@@ -1,5 +1,6 @@
-"""Reusable HTTP JSON client for AQL AI."""
+"""Synchronous and asynchronous HTTP clients for AQL AI."""
 
+import asyncio
 import httpx
 
 from backend.app.core.exceptions import (
@@ -7,6 +8,53 @@ from backend.app.core.exceptions import (
     APIResponseError,
     APIStatusError,
 )
+
+
+def prepare_headers(
+    url: str,
+    api_key: str | None = None
+) -> dict[str, str]:
+
+    target = httpx.URL(url)
+
+    if target.scheme not in ("http", "https") or not target.host:
+        raise ValueError("Invalid HTTP URL")
+
+    headers = {"Accept": "application/json"}
+
+    if api_key:
+        if target.scheme != "https":
+            raise ValueError("API keys require HTTPS")
+
+        headers["Authorization"] = f"Bearer {api_key}"
+
+    return headers
+
+
+def parse_response(response: httpx.Response) -> dict:
+
+    try:
+        response.raise_for_status()
+
+    except httpx.HTTPStatusError as error:
+        raise APIStatusError(
+            error.response.status_code
+        ) from error
+
+    try:
+        data = response.json()
+
+    except ValueError as error:
+        raise APIResponseError(
+            "Response is not valid JSON"
+        ) from error
+
+    if not isinstance(data, dict):
+        raise APIResponseError(
+            "Expected a JSON object"
+        )
+
+    return data
 
 
 class JsonHttpClient:
@@ -22,20 +70,7 @@ class JsonHttpClient:
         api_key: str | None = None,
     ) -> dict:
 
-        target = httpx.URL(url)
-
-        if target.scheme not in ("http", "https") or not target.host:
-            raise ValueError("Invalid HTTP URL")
-
-        headers = {
-            "Accept": "application/json"
-        }
-
-        if api_key:
-            if target.scheme != "https":
-                raise ValueError("API keys require HTTPS")
-
-            headers["Authorization"] = f"Bearer {api_key}"
+        headers = prepare_headers(url, api_key)
 
         try:
             response = self.client.request(
@@ -47,29 +82,50 @@ class JsonHttpClient:
                 follow_redirects=False,
             )
 
-            response.raise_for_status()
-
-        except httpx.HTTPStatusError as error:
-            raise APIStatusError(
-                error.response.status_code
-            ) from error
-
         except httpx.RequestError as error:
             raise APIConnectionError(
                 "HTTP connection failed"
             ) from error
 
-        try:
-            data = response.json()
+        return parse_response(response)
 
-        except ValueError as error:
-            raise APIResponseError(
-                "Response is not valid JSON"
+
+class AsyncJsonHttpClient:
+
+    def __init__(
+        self,
+        client: httpx.AsyncClient,
+        total_timeout: float = 30.0
+    ) -> None:
+
+        self.client = client
+        self.total_timeout = total_timeout
+
+    async def request(
+        self,
+        method: str,
+        url: str,
+        payload: dict | None = None,
+        api_key: str | None = None,
+    ) -> dict:
+
+        headers = prepare_headers(url, api_key)
+
+        try:
+            async with asyncio.timeout(self.total_timeout):
+
+                response = await self.client.request(
+                    method,
+                    url,
+                    json=payload,
+                    headers=headers,
+                    timeout=30.0,
+                    follow_redirects=False,
+                )
+
+        except (httpx.RequestError, TimeoutError) as error:
+            raise APIConnectionError(
+                "Async HTTP connection failed"
             ) from error
 
-        if not isinstance(data, dict):
-            raise APIResponseError(
-                "Expected a JSON object"
-            )
-
-        return data
+        return parse_response(response)
