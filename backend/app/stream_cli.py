@@ -24,7 +24,7 @@ async def main():
     if not isinstance(provider, LlamaCppProvider):
         raise RuntimeError("Invalid streaming provider")
 
-    service = StreamChatService(provider)
+    service = container.build_stream_service(provider)
 
     conversation = Conversation()
 

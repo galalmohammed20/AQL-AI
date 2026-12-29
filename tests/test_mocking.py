@@ -41,8 +41,15 @@ class TestMocking(unittest.TestCase):
             "Mock AI response"
         )
 
+        from backend.app.orchestration.system_prompt import (
+            DEFAULT_SYSTEM_PROMPT,
+        )
+
         self.provider.generate.assert_called_once_with(
-            (Message("user", "Hello"),)
+            (
+                Message("system", DEFAULT_SYSTEM_PROMPT),
+                Message("user", "Hello")
+            )
         )
 
     def test_provider_not_called_for_invalid_input(self):

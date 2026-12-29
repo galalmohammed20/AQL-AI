@@ -5,6 +5,8 @@ from contextlib import aclosing
 from typing import Protocol
 
 from backend.app.core.schemas import Message, Conversation
+from backend.app.orchestration.schemas import OrchestrationRequest
+from backend.app.orchestration.streaming import StreamingOrchestrator
 
 from backend.app.core.exceptions import (
     InvalidMessageError,
@@ -23,8 +25,14 @@ class StreamingProvider(Protocol):
 
 class StreamChatService:
 
-    def __init__(self, provider: StreamingProvider):
+    def __init__(
+        self,
+        provider: StreamingProvider,
+        *,
+        orchestrator: StreamingOrchestrator | None = None
+    ):
         self.provider = provider
+        self.orchestrator = orchestrator
 
     async def stream(
         self,
@@ -47,9 +55,20 @@ class StreamChatService:
 
         parts = []
 
-        async with aclosing(
-            self.provider.stream(history)
-        ) as chunks:
+        if self.orchestrator is None:
+
+            source = self.provider.stream(history)
+
+        else:
+
+            request = OrchestrationRequest(
+                history=original_history,
+                user_message=user_message
+            )
+
+            source = self.orchestrator.stream(request)
+
+        async with aclosing(source) as chunks:
 
             async for chunk in chunks:
 

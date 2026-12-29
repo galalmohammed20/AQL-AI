@@ -2,6 +2,9 @@
 
 from backend.app.core.schemas import Conversation, Message
 from backend.app.llm.base import LLMProvider
+from backend.app.orchestration.schemas import OrchestrationRequest
+from backend.app.orchestration.orchestrator import AIOrchestrator
+from backend.app.orchestration.token_budget import ContextBudgetExceededError
 from backend.app.core.logger import get_logger
 from backend.app.core.exceptions import (
     AQLAIError,
@@ -16,8 +19,14 @@ logger = get_logger("chat")
 
 class ChatService:
 
-    def __init__(self, provider: LLMProvider) -> None:
+    def __init__(
+        self,
+        provider: LLMProvider,
+        *,
+        orchestrator: AIOrchestrator | None = None
+    ) -> None:
         self.provider = provider
+        self.orchestrator = orchestrator
 
     def send(
         self,
@@ -40,7 +49,28 @@ class ChatService:
         history = (*conversation.messages, user_message)
 
         try:
-            response = self.provider.generate(history)
+            if self.orchestrator is None:
+
+                response = self.provider.generate(history)
+
+            else:
+
+                request = OrchestrationRequest(
+                    history=tuple(conversation.messages),
+                    user_message=user_message
+                )
+
+                response = self.orchestrator.generate(
+                    request
+                ).message
+
+        except ContextBudgetExceededError as error:
+
+            logger.warning("context_budget_exceeded")
+
+            raise InvalidMessageError(
+                "Message exceeds available context budget"
+            ) from error
 
         except AQLAIError:
             logger.error("provider_application_error")
