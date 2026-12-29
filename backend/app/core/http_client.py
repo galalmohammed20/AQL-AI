@@ -12,7 +12,9 @@ from backend.app.core.exceptions import (
 
 def prepare_headers(
     url: str,
-    api_key: str | None = None
+    api_key: str | None = None,
+    *,
+    allow_loopback_api_key: bool = False,
 ) -> dict[str, str]:
 
     target = httpx.URL(url)
@@ -23,7 +25,12 @@ def prepare_headers(
     headers = {"Accept": "application/json"}
 
     if api_key:
-        if target.scheme != "https":
+        local_allowed = (
+            allow_loopback_api_key
+            and target.host in ("127.0.0.1", "::1")
+        )
+
+        if target.scheme != "https" and not local_allowed:
             raise ValueError("API keys require HTTPS")
 
         headers["Authorization"] = f"Bearer {api_key}"
@@ -68,9 +75,15 @@ class JsonHttpClient:
         url: str,
         payload: dict | None = None,
         api_key: str | None = None,
+        *,
+        allow_loopback_api_key: bool = False,
     ) -> dict:
 
-        headers = prepare_headers(url, api_key)
+        headers = prepare_headers(
+            url,
+            api_key,
+            allow_loopback_api_key=allow_loopback_api_key
+        )
 
         try:
             response = self.client.request(

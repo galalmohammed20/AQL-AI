@@ -1,6 +1,7 @@
 """Application composition root for AQL AI."""
 
 from dataclasses import dataclass
+from backend.app.core.config import load_settings
 
 from backend.app.core.chat_service import ChatService
 from backend.app.llm.base import LLMProvider
@@ -19,12 +20,15 @@ class ApplicationContainer:
 
 
 def build_container(
-    provider_name: str = "echo",
+    provider_name: str | None = None,
     provider: LLMProvider | None = None,
     repository: ConversationRepository | None = None,
 ) -> ApplicationContainer:
 
     if provider is None:
+        if provider_name is None:
+            provider_name = load_settings()["llm_provider"]
+
         provider = create_provider(provider_name)
 
     if repository is None:

@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 from dotenv import dotenv_values
+from backend.app.core.generation_config import GenerationOptions
 
 
 BASE_DIR = Path(__file__).resolve().parents[3]
@@ -36,6 +37,24 @@ def load_settings():
         "api_port": int(config.get("API_PORT", "8000")),
         "debug": parse_bool(config.get("DEBUG", "false")),
 
+        "llm_provider": (
+            config.get("LLM_PROVIDER") or "echo"
+        ).strip().lower(),
+
+        "llama_cpp_base_url": config.get(
+            "LLAMA_CPP_BASE_URL",
+            "http://127.0.0.1:8081"
+        ),
+
+        "llama_cpp_api_key_file": str(
+            Path.home() / ".config" / "aql-ai" / "llama-api.key"
+        ),
+
+        "llama_cpp_model": config.get(
+            "LLAMA_CPP_MODEL",
+            "qwen2.5-0.5b-instruct"
+        ),
+
         "ollama_base_url": config.get(
             "OLLAMA_BASE_URL",
             "http://127.0.0.1:11434"
@@ -60,6 +79,14 @@ def load_settings():
             config.get("HUMAN_APPROVAL_REQUIRED", "true")
         ),
     }
+
+    settings["llama_cpp_generation"] = GenerationOptions(
+        max_tokens=int(config.get("LLAMA_CPP_MAX_TOKENS", "256")),
+        temperature=float(config.get("LLAMA_CPP_TEMPERATURE", "0.3")),
+        top_p=float(config.get("LLAMA_CPP_TOP_P", "0.9")),
+        top_k=int(config.get("LLAMA_CPP_TOP_K", "40")),
+        repeat_penalty=float(config.get("LLAMA_CPP_REPEAT_PENALTY", "1.1")),
+    ).as_payload()
 
     if not 1 <= settings["api_port"] <= 65535:
         raise ValueError("API_PORT must be between 1 and 65535")

@@ -29,7 +29,12 @@ def run_chat(
     conversation = app.repository.get(identifier)
 
     output_func("Welcome to AQL AI")
-    output_func("Provider: Echo (development mode)")
+    provider_name = type(app.chat_service.provider).__name__
+
+    if provider_name == "EchoProvider":
+        provider_name = "Echo (development mode)"
+
+    output_func(f"Provider: {provider_name}")
     output_func(f"Conversation ID: {identifier}")
     output_func("Type exit to quit.")
 

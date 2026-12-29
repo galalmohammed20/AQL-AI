@@ -13,6 +13,10 @@ class ProviderUnavailableError(AQLAIError, RuntimeError):
     """Language model provider is unavailable."""
 
 
+class ProviderAuthenticationError(ProviderUnavailableError):
+    """Local inference authentication failed."""
+
+
 class InvalidProviderResponseError(AQLAIError, ValueError):
     """Provider returned an invalid response."""
 
