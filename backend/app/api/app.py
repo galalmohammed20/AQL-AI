@@ -1,21 +1,110 @@
 """AQL AI REST API application."""
 
-from fastapi import FastAPI
+from collections.abc import Callable
+from contextlib import asynccontextmanager
+from pathlib import Path
+from threading import Lock
+
+from fastapi import Depends, FastAPI
+from fastapi.exceptions import RequestValidationError
 
 from backend.app.main import APP_NAME, APP_VERSION
 
+from backend.app.core.container import (
+    ApplicationContainer,
+    build_container,
+)
+from backend.app.core.local_auth import read_api_key
+from backend.app.core.logger import configure_logging
 
-app = FastAPI(
-    title=APP_NAME,
-    version=APP_VERSION,
-    description="A secure hybrid local and cloud AI assistant."
+from backend.app.security.api_auth import require_api_key
+
+from backend.app.api.error_handlers import (
+    validation_error_handler,
+    internal_error_handler,
 )
 
+from backend.app.api.routes.health import router as health_router
+from backend.app.api.routes.chat import router as chat_router
+from backend.app.api.routes.streaming import router as streaming_router
+from backend.app.api.routes.conversations import router as conversations_router
 
-@app.get("/")
-async def root() -> dict[str, str]:
-    return {
-        "name": APP_NAME,
-        "version": APP_VERSION,
-        "status": "running"
-    }
+
+def create_app(
+    container_factory: Callable[[], ApplicationContainer] = build_container,
+    *,
+    api_key: str | None = None,
+    api_key_file: Path | None = None
+) -> FastAPI:
+
+    @asynccontextmanager
+    async def lifespan(application: FastAPI):
+
+        if api_key_file is not None:
+
+            configure_logging()
+
+            application.state.api_key = read_api_key(api_key_file)
+
+        else:
+
+            application.state.api_key = api_key
+
+        application.state.container = container_factory()
+        application.state.conversation_lock = Lock()
+
+        try:
+            yield
+        finally:
+            application.state.container = None
+            application.state.conversation_lock = None
+            application.state.api_key = None
+
+    application = FastAPI(
+        title=APP_NAME,
+        version=APP_VERSION,
+        description="A secure hybrid local and cloud AI assistant.",
+        lifespan=lifespan,
+        debug=False
+    )
+
+    application.add_exception_handler(
+        RequestValidationError,
+        validation_error_handler
+    )
+
+    application.add_exception_handler(
+        Exception,
+        internal_error_handler
+    )
+
+    application.include_router(health_router)
+
+    for router in (
+        chat_router,
+        streaming_router,
+        conversations_router
+    ):
+
+        application.include_router(
+            router,
+            dependencies=[Depends(require_api_key)]
+        )
+
+    @application.get("/", tags=["System"])
+    async def root() -> dict[str, str]:
+
+        return {
+            "name": APP_NAME,
+            "version": APP_VERSION,
+            "status": "running"
+        }
+
+    return application
+
+
+app = create_app(
+    api_key_file=(
+        Path.home() / ".config" / "aql-ai" / "backend-api.key"
+    )
+)
