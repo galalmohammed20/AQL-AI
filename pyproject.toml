@@ -4,4 +4,11 @@ version = "0.1.0"
 description = "A secure hybrid local and cloud AI assistant."
 readme = "README.md"
 requires-python = ">=3.14"
-dependencies = ["python-dotenv>=1.0,<2", "httpx>=0.28,<1"]
+
+dependencies = [
+    "python-dotenv>=1.0,<2",
+    "httpx>=0.28,<1",
+    "fastapi==0.170.1",
+    "uvicorn==0.58.0",
+    "pydantic==2.14.4",
+]
