@@ -4,6 +4,10 @@ from pydantic import StrictBool
 
 from uuid import UUID
 
+from backend.app.routing.schemas import RoutingMode
+
+from backend.app.routing.privacy import DataClassification
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
@@ -23,6 +27,14 @@ class ChatRequest(BaseModel):
     conversation_id: UUID | None = None
 
     use_memory: StrictBool = False
+
+    mode: RoutingMode = RoutingMode.LOCAL
+
+    allow_cloud: StrictBool = False
+
+    data_classification: DataClassification = (
+        DataClassification.UNKNOWN
+    )
 
     @field_validator("message")
     @classmethod

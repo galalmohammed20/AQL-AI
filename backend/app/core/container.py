@@ -2,6 +2,16 @@
 
 from dataclasses import dataclass
 
+from backend.app.routing.runtime import (
+    HybridRuntime,
+    ProviderBinding,
+    build_hybrid_runtime,
+)
+
+from backend.app.routing.offline import (
+    ConnectivityState,
+)
+
 from backend.app.memory.services import MemoryServices
 
 
@@ -51,6 +61,8 @@ class ApplicationContainer:
     repository: ConversationRepository
     memory_services: MemoryServices | None = None
 
+    hybrid_runtime: HybridRuntime | None = None
+
     def build_stream_service(
         self,
         provider: StreamingProvider
@@ -79,6 +91,8 @@ def build_container(
     repository: ConversationRepository | None = None,
     *,
     pipeline: RequestPipeline | None = None,
+    cloud_bindings: tuple[ProviderBinding, ...] = (),
+    connectivity: ConnectivityState = ConnectivityState.UNKNOWN,
 ) -> ApplicationContainer:
 
     if provider is None:
@@ -121,10 +135,18 @@ def build_container(
         pipeline=pipeline
     )
 
+    hybrid_runtime = build_hybrid_runtime(
+        provider,
+        pipeline,
+        cloud_bindings=cloud_bindings,
+        connectivity=connectivity
+    )
+
     return ApplicationContainer(
         chat_service=ChatService(
             provider,
             orchestrator=orchestrator
         ),
         repository=repository,
+        hybrid_runtime=hybrid_runtime,
     )

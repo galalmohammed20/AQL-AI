@@ -89,7 +89,12 @@ class TestBackendIntegration(unittest.IsolatedAsyncioTestCase):
         identifier = await self.create_chat()
 
         provider = PausingProvider()
-        self.container.chat_service.provider = provider
+        self.container = build_container(
+            provider=provider,
+            repository=self.container.repository
+        )
+
+        self.app.state.container = self.container
 
         task = asyncio.create_task(
             self.client.post(
@@ -141,7 +146,12 @@ class TestBackendIntegration(unittest.IsolatedAsyncioTestCase):
 
         provider = TrackingProvider()
 
-        self.container.chat_service.provider = provider
+        self.container = build_container(
+            provider=provider,
+            repository=self.container.repository
+        )
+
+        self.app.state.container = self.container
 
         request = Request({
             "type": "http",

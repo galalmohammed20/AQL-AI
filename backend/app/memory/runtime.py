@@ -3,6 +3,10 @@
 from dataclasses import replace
 from pathlib import Path
 
+from backend.app.routing.runtime import ProviderBinding
+
+from backend.app.routing.offline import ConnectivityState
+
 from backend.app.core.config import BASE_DIR
 
 from backend.app.core.container import (
@@ -24,7 +28,9 @@ from backend.app.memory.services import (
 def build_persistent_container(
     *,
     database_path: str | Path | None = None,
-    provider_name: str | None = None
+    provider_name: str | None = None,
+    cloud_bindings: tuple[ProviderBinding, ...] = (),
+    connectivity: ConnectivityState = ConnectivityState.UNKNOWN
 ) -> ApplicationContainer:
 
     path = (
@@ -41,7 +47,9 @@ def build_persistent_container(
 
     container = build_container(
         provider_name=provider_name,
-        repository=repository
+        repository=repository,
+        cloud_bindings=cloud_bindings,
+        connectivity=connectivity
     )
 
     orchestrator = container.chat_service.orchestrator

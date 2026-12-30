@@ -602,6 +602,19 @@
             "type": "boolean",
             "title": "Use Memory",
             "default": false
+          },
+          "mode": {
+            "$ref": "#/components/schemas/RoutingMode",
+            "default": "local"
+          },
+          "allow_cloud": {
+            "type": "boolean",
+            "title": "Allow Cloud",
+            "default": false
+          },
+          "data_classification": {
+            "$ref": "#/components/schemas/DataClassification",
+            "default": "unknown"
           }
         },
         "additionalProperties": false,
@@ -653,6 +666,16 @@
           "messages"
         ],
         "title": "ConversationResponse"
+      },
+      "DataClassification": {
+        "type": "string",
+        "enum": [
+          "public",
+          "personal",
+          "confidential",
+          "unknown"
+        ],
+        "title": "DataClassification"
       },
       "HTTPValidationError": {
         "properties": {
@@ -896,6 +919,15 @@
           "content"
         ],
         "title": "MessageResponse"
+      },
+      "RoutingMode": {
+        "type": "string",
+        "enum": [
+          "local",
+          "cloud",
+          "auto"
+        ],
+        "title": "RoutingMode"
       },
       "ValidationError": {
         "properties": {

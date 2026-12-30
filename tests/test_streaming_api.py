@@ -133,9 +133,20 @@ class TestStreamingAPI(unittest.IsolatedAsyncioTestCase):
 
     async def test_stream_failure(self):
 
-        self.container.chat_service.provider = FailingProvider()
+        self.container = build_container(
+            provider=FailingProvider(),
+            repository=self.container.repository
+        )
+
+        self.app.state.container = self.container
 
         response = await self.stream("Hello")
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertIn("event: delta", response.text)
+
+        self.assertNotIn("event: done", response.text)
 
         events = parse_events(response.text)
 

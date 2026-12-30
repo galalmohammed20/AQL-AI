@@ -21,6 +21,14 @@ from backend.app.api.memory_context import (
     prepare_memory_context,
 )
 from backend.app.api.schemas.chat import ChatRequest
+
+from backend.app.api.stream_routing import (
+    select_streaming_provider,
+)
+
+from backend.app.routing.circuit_breaker import (
+    CircuitOpenError,
+)
 from backend.app.core.container import ApplicationContainer
 from backend.app.core.schemas import Conversation
 from backend.app.core.stream_chat_service import StreamChatService
@@ -92,9 +100,14 @@ async def stream_chat(
     ]
 ):
 
+    selection = select_streaming_provider(
+        container,
+        payload
+    )
+
     validate_memory_access(container, payload.use_memory)
 
-    provider = container.chat_service.provider
+    provider = selection.provider
 
     if not callable(getattr(provider, "stream", None)):
 
@@ -170,30 +183,33 @@ async def stream_chat(
 
         try:
 
-            async with asyncio.timeout(120):
+            with selection.guard():
+                async with asyncio.timeout(120):
 
-                memory_options = await run_in_threadpool(
-                    prepare_memory_context,
-                    container,
-                    conversation,
-                    payload.message,
-                    payload.use_memory
-                )
-
-                async with aclosing(
-                    service.stream(
+                    memory_options = await run_in_threadpool(
+                        prepare_memory_context,
+                        container,
                         conversation,
                         payload.message,
-                        **memory_options
+                        payload.use_memory
                     )
-                ) as chunks:
 
-                    async for chunk in chunks:
-
-                        yield sse_event(
-                            "delta",
-                            {"text": chunk}
+                    async with aclosing(
+                        service.stream(
+                            conversation,
+                            payload.message,
+                            **memory_options
                         )
+                    ) as chunks:
+
+                        async for chunk in chunks:
+
+                            yield sse_event(
+                                "delta",
+                                {"text": chunk}
+                            )
+
+            selection.record_success()
 
             target = await run_in_threadpool(commit)
 
@@ -217,14 +233,25 @@ async def stream_chat(
                 }
             )
 
-        except TimeoutError:
+        except CircuitOpenError:
+
+            yield sse_event(
+                "error",
+                {"code": "circuit_open"}
+            )
+
+        except TimeoutError as error:
+
+            selection.record_failure(error)
 
             yield sse_event(
                 "error",
                 {"code": "stream_timeout"}
             )
 
-        except Exception:
+        except Exception as error:
+
+            selection.record_failure(error)
 
             logger.error("stream_failed")
 
@@ -239,5 +266,6 @@ async def stream_chat(
         headers={
             "Cache-Control": "no-store",
             "X-Accel-Buffering": "no",
+            **selection.headers(),
         }
     )
