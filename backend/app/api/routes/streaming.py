@@ -16,6 +16,10 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 
 from backend.app.api.dependencies import get_container
+from backend.app.api.memory_context import (
+    validate_memory_access,
+    prepare_memory_context,
+)
 from backend.app.api.schemas.chat import ChatRequest
 from backend.app.core.container import ApplicationContainer
 from backend.app.core.schemas import Conversation
@@ -88,6 +92,8 @@ async def stream_chat(
     ]
 ):
 
+    validate_memory_access(container, payload.use_memory)
+
     provider = container.chat_service.provider
 
     if not callable(getattr(provider, "stream", None)):
@@ -100,7 +106,7 @@ async def stream_chat(
                 detail="Streaming is not available"
             )
 
-    service = StreamChatService(provider)
+    service = container.build_stream_service(provider)
 
     repository = container.repository
     lock = request.app.state.conversation_lock
@@ -166,10 +172,19 @@ async def stream_chat(
 
             async with asyncio.timeout(120):
 
+                memory_options = await run_in_threadpool(
+                    prepare_memory_context,
+                    container,
+                    conversation,
+                    payload.message,
+                    payload.use_memory
+                )
+
                 async with aclosing(
                     service.stream(
                         conversation,
-                        payload.message
+                        payload.message,
+                        **memory_options
                     )
                 ) as chunks:
 

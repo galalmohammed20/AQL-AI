@@ -11,6 +11,10 @@ from fastapi import (
 )
 
 from backend.app.api.dependencies import get_container
+from backend.app.api.memory_context import (
+    validate_memory_access,
+    prepare_memory_context,
+)
 from backend.app.api.schemas.chat import (
     ChatRequest,
     ChatResponse,
@@ -41,6 +45,8 @@ def chat(
     ]
 ) -> ChatResponse:
 
+    validate_memory_access(container, payload.use_memory)
+
     repository = container.repository
 
     with request.app.state.conversation_lock:
@@ -63,9 +69,17 @@ def chat(
             conversation.messages.extend(existing.messages)
 
         try:
+            memory_options = prepare_memory_context(
+                container,
+                conversation,
+                payload.message,
+                payload.use_memory
+            )
+
             reply = container.chat_service.send(
                 conversation,
-                payload.message
+                payload.message,
+                **memory_options
             )
 
         except InvalidMessageError:

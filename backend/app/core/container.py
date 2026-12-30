@@ -2,6 +2,9 @@
 
 from dataclasses import dataclass
 
+from backend.app.memory.services import MemoryServices
+
+
 from backend.app.core.config import load_settings
 
 from backend.app.core.chat_service import ChatService
@@ -46,6 +49,7 @@ class ApplicationContainer:
 
     chat_service: ChatService
     repository: ConversationRepository
+    memory_services: MemoryServices | None = None
 
     def build_stream_service(
         self,

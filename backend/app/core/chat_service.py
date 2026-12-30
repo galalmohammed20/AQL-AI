@@ -31,7 +31,9 @@ class ChatService:
     def send(
         self,
         conversation: Conversation,
-        content: str
+        content: str,
+        *,
+        model_content: str | None = None
     ) -> Message:
 
         logger.debug("message_processing_started")
@@ -46,7 +48,16 @@ class ChatService:
                 "Invalid user message"
             ) from error
 
-        history = (*conversation.messages, user_message)
+        model_message = (
+            Message('user', model_content)
+            if model_content is not None
+            else user_message
+        )
+
+        if model_content is not None and self.orchestrator is None:
+            raise InvalidMessageError('Memory requires orchestration')
+
+        history = (*conversation.messages, model_message)
 
         try:
             if self.orchestrator is None:
@@ -57,7 +68,7 @@ class ChatService:
 
                 request = OrchestrationRequest(
                     history=tuple(conversation.messages),
-                    user_message=user_message
+                    user_message=model_message
                 )
 
                 response = self.orchestrator.generate(

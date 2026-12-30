@@ -1,3 +1,5 @@
+from pydantic import StrictBool
+
 """Request and response schemas for the Chat API."""
 
 from uuid import UUID
@@ -19,6 +21,8 @@ class ChatRequest(BaseModel):
     )
 
     conversation_id: UUID | None = None
+
+    use_memory: StrictBool = False
 
     @field_validator("message")
     @classmethod

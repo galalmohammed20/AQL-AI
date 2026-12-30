@@ -30,6 +30,8 @@ from backend.app.api.routes.streaming import router as streaming_router
 from backend.app.api.routes.conversations import router as conversations_router
 
 
+from backend.app.api.routes.memories import router as memories_router
+
 def create_app(
     container_factory: Callable[[], ApplicationContainer] = build_container,
     *,
@@ -79,6 +81,7 @@ def create_app(
     )
 
     application.include_router(health_router)
+    application.include_router(memories_router)
 
     for router in (
         chat_router,
@@ -103,7 +106,11 @@ def create_app(
     return application
 
 
+from backend.app.memory.runtime import build_persistent_container
+
+
 app = create_app(
+    container_factory=build_persistent_container,
     api_key_file=(
         Path.home() / ".config" / "aql-ai" / "backend-api.key"
     )

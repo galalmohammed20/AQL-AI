@@ -38,6 +38,8 @@ class StreamChatService:
         self,
         conversation: Conversation,
         content: str,
+        *,
+        model_content: str | None = None,
     ) -> AsyncGenerator[str, None]:
 
         try:
@@ -51,7 +53,16 @@ class StreamChatService:
 
         original_history = tuple(conversation.messages)
 
-        history = (*original_history, user_message)
+        model_message = (
+            Message('user', model_content)
+            if model_content is not None
+            else user_message
+        )
+
+        if model_content is not None and self.orchestrator is None:
+            raise InvalidMessageError('Memory requires orchestration')
+
+        history = (*original_history, model_message)
 
         parts = []
 
@@ -63,7 +74,7 @@ class StreamChatService:
 
             request = OrchestrationRequest(
                 history=original_history,
-                user_message=user_message
+                user_message=model_message
             )
 
             source = self.orchestrator.stream(request)
