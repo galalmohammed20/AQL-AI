@@ -26,6 +26,7 @@ from backend.app.api.error_handlers import (
 
 from backend.app.api.routes.health import router as health_router
 from backend.app.api.routes.chat import router as chat_router
+from backend.app.api.routes.agents import router as agents_router
 from backend.app.api.routes.streaming import router as streaming_router
 from backend.app.api.routes.conversations import router as conversations_router
 
@@ -84,6 +85,7 @@ def create_app(
     )
 
     application.include_router(health_router)
+    application.include_router(agents_router)
     application.include_router(memories_router)
     application.include_router(knowledge_router)
 
