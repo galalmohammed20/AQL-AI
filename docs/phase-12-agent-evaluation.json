@@ -1,0 +1,56 @@
+{
+  "model": "llama_cpp",
+  "cases": {
+    "calculator": {
+      "passed": true,
+      "streaming": false,
+      "http_status": 200,
+      "status": "completed",
+      "steps": 2,
+      "tools": [
+        "add_numbers"
+      ],
+      "latency_ms": 1649.5306779997918
+    },
+    "network": {
+      "passed": true,
+      "streaming": true,
+      "http_status": 200,
+      "status": "completed",
+      "steps": 2,
+      "tools": [
+        "network_info"
+      ],
+      "latency_ms": 1291.414899999836
+    },
+    "memory": {
+      "passed": true,
+      "streaming": false,
+      "http_status": 200,
+      "status": "completed",
+      "steps": 1,
+      "tools": [],
+      "latency_ms": 993.1096850004906
+    },
+    "rag": {
+      "passed": true,
+      "streaming": false,
+      "http_status": 200,
+      "status": "completed",
+      "steps": 1,
+      "tools": [],
+      "latency_ms": 1207.6785509998444
+    }
+  },
+  "security": {
+    "authentication": true,
+    "stream_authentication": true,
+    "cloud_mode_blocked": true,
+    "step_limit_validation": true,
+    "combined_context_blocked": true
+  },
+  "passed": 4,
+  "total": 4,
+  "success_rate": 1.0,
+  "acceptance": true
+}

@@ -7,6 +7,10 @@ from enum import StrEnum
 
 from backend.app.core.schemas import Message
 
+from backend.app.security.sensitive_data import (
+    SensitiveDataScanner
+)
+
 from backend.app.orchestration.system_prompt import (
     DEFAULT_SYSTEM_PROMPT,
 )
@@ -159,6 +163,15 @@ class CloudPrivacyPolicy:
             )
 
         if self.contains_secret(user_message.content):
+
+            return PrivacyDecision(
+                False,
+                PrivacyReason.SECRET_DETECTED
+            )
+
+        if SensitiveDataScanner().scan(
+            user_message.content
+        ):
 
             return PrivacyDecision(
                 False,

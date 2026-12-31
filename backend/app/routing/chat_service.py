@@ -43,6 +43,23 @@ from backend.app.routing.privacy import (
 
 from backend.app.routing.runtime import ProviderBinding
 
+from backend.app.security.dlp import (
+    DataLeakagePrevention
+)
+
+from backend.app.security.secret_manager import (
+    SecretManager
+)
+
+from backend.app.security.policy_engine import (
+    DataClassification as SecurityClassification
+)
+
+from backend.app.routing.errors import (
+    CloudRoutingDeniedError
+)
+
+
 from backend.app.routing.task_classifier import TaskAnalysis
 
 from backend.app.routing.circuit_breaker import (
@@ -66,7 +83,8 @@ class HybridChatService:
 
     def __init__(
         self,
-        container: ApplicationContainer
+        container: ApplicationContainer,
+        secret_manager: SecretManager | None = None
     ):
 
         if container.hybrid_runtime is None:
@@ -78,6 +96,12 @@ class HybridChatService:
         self.container = container
 
         self.runtime = container.hybrid_runtime
+
+        self.dlp = DataLeakagePrevention(
+            secret_manager
+            if secret_manager is not None
+            else SecretManager()
+        )
 
     def _generate_local(
         self,
@@ -174,6 +198,28 @@ class HybridChatService:
             raise InvalidMessageError(
                 "Cloud context budget exceeded"
             ) from None
+
+        prepared_content = "\\n".join(
+            message.content
+            for message in fitted
+        )
+
+        dlp_decision = self.dlp.evaluate_cloud(
+            prepared_content,
+            authenticated=True,
+            cloud_consent=request.allow_cloud,
+            classification=(
+                SecurityClassification.PUBLIC
+                if classification == DataClassification.PUBLIC
+                else SecurityClassification.UNKNOWN
+            )
+        )
+
+        if not dlp_decision.allowed:
+
+            raise CloudRoutingDeniedError(
+                "Cloud transmission rejected by security policy"
+            )
 
         try:
 

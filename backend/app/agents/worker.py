@@ -8,6 +8,37 @@ import sys
 
 def configure_limits():
 
+    soft, hard = resource.getrlimit(
+        resource.RLIMIT_NOFILE
+    )
+
+    limit = min(
+        value
+        for value in (32, soft, hard)
+        if value != resource.RLIM_INFINITY
+    )
+
+    resource.setrlimit(
+        resource.RLIMIT_NOFILE,
+        (limit, limit)
+    )
+
+    _, hard_limit = resource.getrlimit(
+        resource.RLIMIT_NOFILE
+    )
+
+    limit = (
+        32
+        if hard_limit == resource.RLIM_INFINITY
+        else min(32, hard_limit)
+    )
+
+    resource.setrlimit(
+        resource.RLIMIT_NOFILE,
+        (limit, limit)
+    )
+
+
     resource.setrlimit(
         resource.RLIMIT_CPU,
         (2, 2)

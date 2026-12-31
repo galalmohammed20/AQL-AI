@@ -48,11 +48,24 @@ def canonical_arguments(call: ToolCall) -> str:
 
 def fingerprint(call: ToolCall) -> str:
 
+    return fingerprint_snapshot(
+        call.call_id,
+        call.tool_name,
+        canonical_arguments(call)
+    )
+
+
+def fingerprint_snapshot(
+    call_id: UUID,
+    tool_name: str,
+    arguments_json: str
+) -> str:
+
     payload = json.dumps(
         {
-            "call_id": str(call.call_id),
-            "tool_name": call.tool_name,
-            "arguments": canonical_arguments(call)
+            "call_id": str(call_id),
+            "tool_name": tool_name,
+            "arguments": arguments_json
         },
         sort_keys=True,
         ensure_ascii=False
@@ -107,11 +120,17 @@ class ApprovalStore:
                     "Approval capacity reached"
                 )
 
+            arguments_json = canonical_arguments(call)
+
             record = ApprovalRequest(
                 approval_id=uuid4(),
                 tool_name=call.tool_name,
-                arguments_json=canonical_arguments(call),
-                fingerprint=fingerprint(call),
+                arguments_json=arguments_json,
+                fingerprint=fingerprint_snapshot(
+                    call.call_id,
+                    call.tool_name,
+                    arguments_json
+                ),
                 expires_at=now + self.ttl
             )
 
@@ -170,6 +189,36 @@ class ApprovalStore:
             self._records[approval_id] = updated
 
             return updated
+
+    def revoke(
+        self,
+        approval_id: UUID
+    ) -> bool:
+
+        with self._lock:
+
+            record = self._records.get(approval_id)
+
+            if record is None:
+
+                return False
+
+            if record.expires_at <= self.clock():
+
+                del self._records[approval_id]
+
+                return False
+
+            if record.status == ApprovalStatus.DENIED:
+
+                return False
+
+            self._records[approval_id] = replace(
+                record,
+                status=ApprovalStatus.DENIED
+            )
+
+            return True
 
     def consume(
         self,

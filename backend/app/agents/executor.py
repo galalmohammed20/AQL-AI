@@ -23,6 +23,18 @@ from backend.app.agents.validation import (
 )
 
 
+from backend.app.security.input_guard import (
+    InputSecurityGuard,
+    InputSource
+)
+
+from backend.app.security.input_validator import InputValidator
+
+from backend.app.security.output_validator import OutputValidator
+
+from backend.app.security.secret_manager import SecretManager
+
+
 MAX_TOOL_OUTPUT_BYTES = 65536
 
 
@@ -33,7 +45,8 @@ class ToolExecutor:
         registry: ToolRegistry,
         *,
         policy: PermissionPolicy | None = None,
-        approvals: ApprovalStore | None = None
+        approvals: ApprovalStore | None = None,
+        secret_manager: SecretManager | None = None
     ):
 
         self.registry = registry
@@ -41,6 +54,18 @@ class ToolExecutor:
         self.policy = policy or PermissionPolicy()
 
         self.approvals = approvals
+
+        self.instruction_guard = InputSecurityGuard(
+            InputValidator(
+                max_chars=MAX_TOOL_OUTPUT_BYTES,
+                max_bytes=MAX_TOOL_OUTPUT_BYTES
+            )
+        )
+
+        self.output_guard = OutputValidator(
+            secret_manager=secret_manager,
+            max_chars=MAX_TOOL_OUTPUT_BYTES
+        )
 
     @staticmethod
     def failure(call, status, error):
@@ -195,6 +220,31 @@ class ToolExecutor:
                     call,
                     ToolStatus.ERROR,
                     "Tool output exceeds limit"
+                )
+
+            inspection = self.instruction_guard.inspect(
+                serialized,
+                InputSource.TOOL
+            )
+
+            if not inspection.allowed:
+
+                return self.failure(
+                    call,
+                    ToolStatus.ERROR,
+                    "Unsafe tool output"
+                )
+
+            security = self.output_guard.validate(
+                serialized
+            )
+
+            if not security.allowed:
+
+                return self.failure(
+                    call,
+                    ToolStatus.ERROR,
+                    "Unsafe tool output"
                 )
 
             safe_output = json.loads(serialized)

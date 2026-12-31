@@ -207,7 +207,7 @@ class TestHybridStreaming(unittest.TestCase):
                     data_classification="public"
                 )
 
-                self.assertIn(
+                self.assertNotIn(
                     "event: delta",
                     response.text
                 )

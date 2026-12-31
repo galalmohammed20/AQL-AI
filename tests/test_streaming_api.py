@@ -144,7 +144,7 @@ class TestStreamingAPI(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(response.status_code, 200)
 
-        self.assertIn("event: delta", response.text)
+        self.assertNotIn("event: delta", response.text)
 
         self.assertNotIn("event: done", response.text)
 

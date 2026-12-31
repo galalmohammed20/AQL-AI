@@ -8,6 +8,10 @@ from threading import Lock
 from fastapi import Depends, FastAPI
 from fastapi.exceptions import RequestValidationError
 
+from backend.app.security.api_middleware import (
+    APISecurityMiddleware
+)
+
 from backend.app.main import APP_NAME, APP_VERSION
 
 from backend.app.core.container import (
@@ -73,6 +77,8 @@ def create_app(
         lifespan=lifespan,
         debug=False
     )
+
+    application.add_middleware(APISecurityMiddleware)
 
     application.add_exception_handler(
         RequestValidationError,

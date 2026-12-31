@@ -36,11 +36,14 @@ class TrackingProvider(EchoProvider):
 
     def __init__(self):
         self.closed = False
+        self.started = asyncio.Event()
 
     async def stream(self, messages):
 
         try:
             yield "Partial response"
+
+            self.started.set()
 
             await asyncio.Event().wait()
 
@@ -169,12 +172,38 @@ class TestBackendIntegration(unittest.IsolatedAsyncioTestCase):
 
         iterator = response.body_iterator
 
-        try:
-            chunk = await anext(iterator)
+        pending = asyncio.create_task(
+            anext(iterator)
+        )
 
-            self.assertIn("event: delta", chunk)
+        try:
+
+            await asyncio.wait_for(
+                provider.started.wait(),
+                timeout=5
+            )
+
+            self.assertFalse(
+                pending.done()
+            )
+
+            pending.cancel()
+
+            with self.assertRaises(asyncio.CancelledError):
+
+                await pending
 
         finally:
+
+            if not pending.done():
+
+                pending.cancel()
+
+            await asyncio.gather(
+                pending,
+                return_exceptions=True
+            )
+
             await iterator.aclose()
 
         self.assertTrue(provider.closed)

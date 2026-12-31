@@ -315,7 +315,13 @@ class TestHybridIntegration(unittest.TestCase):
             Decimal("0.00019")
         )
 
-    def test_secret_kept_local(self):
+    @patch.object(EchoProvider, "generate")
+    def test_secret_kept_local(self, generate):
+
+        generate.return_value = Message(
+            "assistant",
+            "Processed locally without disclosing credentials."
+        )
 
         response = self.cloud_chat(
             mode="auto",
@@ -327,6 +333,54 @@ class TestHybridIntegration(unittest.TestCase):
         self.assertEqual(
             response.headers["X-AQL-Location"],
             "local"
+        )
+
+        self.assertEqual(self.cloud_calls, [])
+
+    def test_cloud_backend_key_blocked(self):
+
+        authorization = next(
+            value
+            for name, value in self.headers.items()
+            if name.lower() == "authorization"
+        )
+
+        key = authorization.split(" ", 1)[1]
+
+        response = self.cloud_chat(
+            mode="cloud",
+            message=key
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+        self.assertEqual(self.cloud_calls, [])
+
+        self.assertNotIn(key, response.text)
+
+    def test_cloud_personal_data_blocked(self):
+
+        response = self.cloud_chat(
+            mode="cloud",
+            message="Contact student@example.com"
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+        self.assertEqual(self.cloud_calls, [])
+
+    def test_sensitive_echo_output_blocked(self):
+
+        response = self.cloud_chat(
+            mode="auto",
+            message="password=synthetic-test-password"
+        )
+
+        self.assertEqual(response.status_code, 502)
+
+        self.assertNotIn(
+            "synthetic-test-password",
+            response.text
         )
 
         self.assertEqual(self.cloud_calls, [])

@@ -21,6 +21,12 @@ from backend.app.api.rag_persistence import (
 )
 
 from backend.app.api.dependencies import get_container
+
+from backend.app.api.security_checks import (
+    require_safe_input,
+    require_safe_output,
+    output_is_safe,
+)
 from backend.app.api.routing import build_routing_request
 
 from backend.app.api.memory_context import (
@@ -35,6 +41,10 @@ from backend.app.api.schemas.chat import (
 )
 
 from backend.app.core.container import ApplicationContainer
+
+from backend.app.security.secret_manager import (
+    SecretManager
+)
 from backend.app.core.schemas import Conversation
 
 from backend.app.core.exceptions import (
@@ -82,6 +92,8 @@ def chat(
         Depends(get_container)
     ]
 ) -> ChatResponse:
+
+    require_safe_input(payload.message)
 
     if payload.use_rag:
 
@@ -197,7 +209,28 @@ def chat(
 
                 else:
 
-                    result = HybridChatService(container).send(
+                    secret_manager = SecretManager()
+
+                    backend_key = getattr(
+                        request.app.state,
+                        "api_key",
+                        None
+                    )
+
+                    if (
+                        isinstance(backend_key, str)
+                        and backend_key.strip()
+                    ):
+
+                        secret_manager.register(
+                            "backend_api_key",
+                            backend_key
+                        )
+
+                    result = HybridChatService(
+                        container,
+                        secret_manager=secret_manager
+                    ).send(
                         conversation,
                         payload.message,
                         routing_request,
@@ -281,6 +314,15 @@ def chat(
                 status_code=502,
                 detail="AI request failed"
             ) from None
+
+        require_safe_output(
+            reply.content,
+            api_key=getattr(
+                request.app.state,
+                "api_key",
+                None
+            )
+        )
 
         if payload.conversation_id is None:
 

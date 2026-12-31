@@ -17,6 +17,12 @@ from fastapi.responses import StreamingResponse
 
 from backend.app.api.dependencies import get_container
 
+from backend.app.api.security_checks import (
+    require_safe_input,
+    require_safe_output,
+    output_is_safe,
+)
+
 from backend.app.core.container import ApplicationContainer
 
 from backend.app.security.api_auth import require_api_key
@@ -52,6 +58,8 @@ ContainerDependency = Annotated[
 
 
 def prepare_agent(container, payload):
+
+    require_safe_input(payload.goal)
 
     request = AgentRequest(
         goal=payload.goal,
@@ -123,6 +131,14 @@ def run_agent(
 
     result = engine.run(request)
 
+    require_safe_output(
+        json.dumps(
+            jsonable_encoder(result),
+            ensure_ascii=False,
+            allow_nan=False
+        )
+    )
+
     response.headers["Cache-Control"] = "no-store"
 
     return jsonable_encoder(result)
@@ -149,6 +165,21 @@ def stream_agent(
         )
 
         for event in engine.iter_run(request):
+
+            serialized = json.dumps(
+                jsonable_encoder(event),
+                ensure_ascii=False,
+                allow_nan=False
+            )
+
+            if not output_is_safe(serialized):
+
+                yield sse_event(
+                    "error",
+                    {"code": "security_output_blocked"}
+                )
+
+                return
 
             if isinstance(event, ToolResult):
 

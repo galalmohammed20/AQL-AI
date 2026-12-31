@@ -1,6 +1,12 @@
 """Process isolation for trusted, predefined tools."""
 
 import json
+import os
+
+from backend.app.agents.sandbox import (
+    SandboxError,
+    build_worker_command
+)
 import subprocess
 import sys
 
@@ -48,17 +54,30 @@ def run_worker(
         "worker.py"
     ).resolve()
 
+    mode = os.environ.get(
+        "AQL_AGENT_ISOLATION",
+        "process"
+    )
+
+    try:
+
+        command = build_worker_command(
+            worker,
+            mode
+        )
+
+    except SandboxError as error:
+
+        raise IsolatedToolError(
+            "Worker isolation unavailable"
+        ) from error
+
     with TemporaryDirectory() as directory:
 
         try:
 
             result = subprocess.run(
-                [
-                    sys.executable,
-                    "-I",
-                    "-S",
-                    str(worker)
-                ],
+                command,
                 input=payload,
                 text=True,
                 encoding="utf-8",

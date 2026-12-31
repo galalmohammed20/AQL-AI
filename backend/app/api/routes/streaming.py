@@ -25,6 +25,12 @@ from backend.app.api.rag_persistence import (
 )
 
 from backend.app.api.dependencies import get_container
+
+from backend.app.api.security_checks import (
+    require_safe_input,
+    require_safe_output,
+    output_is_safe,
+)
 from backend.app.api.memory_context import (
     validate_memory_access,
     prepare_memory_context,
@@ -118,6 +124,8 @@ async def stream_chat(
         Depends(get_container)
     ]
 ):
+
+    require_safe_input(payload.message)
 
     routing_payload = payload
 
@@ -311,6 +319,31 @@ async def stream_chat(
 
         used_model = True
 
+        parts = []
+        total_bytes = 0
+        total_chars = 0
+
+        def append_part(chunk):
+
+            nonlocal total_bytes, total_chars
+
+            if not isinstance(chunk, str):
+
+                raise ValueError("Invalid output chunk")
+
+            if not chunk:
+
+                return
+
+            total_bytes += len(chunk.encode("utf-8"))
+            total_chars += len(chunk)
+
+            if total_bytes > 131072 or total_chars > 32768:
+
+                raise ValueError("Streaming output exceeds limit")
+
+            parts.append(chunk)
+
         try:
 
             async with asyncio.timeout(120):
@@ -325,7 +358,6 @@ async def stream_chat(
 
                     used_model = plan.context is not None
 
-                    parts = []
 
                     guard = (
                         selection.guard()
@@ -341,15 +373,7 @@ async def stream_chat(
 
                             async for chunk in chunks:
 
-                                parts.append(chunk)
-
-                                yield sse_event(
-                                    "delta",
-                                    {
-                                        "text": chunk,
-                                        "provisional": True
-                                    }
-                                )
+                                append_part(chunk)
 
                         rag_result = rag_service.finish(
                             plan,
@@ -379,10 +403,51 @@ async def stream_chat(
 
                             async for chunk in chunks:
 
-                                yield sse_event(
-                                    "delta",
-                                    {"text": chunk}
-                                )
+                                append_part(chunk)
+
+            api_key = getattr(
+                request.app.state,
+                "api_key",
+                None
+            )
+
+            if not output_is_safe(
+                "".join(parts),
+                api_key=api_key
+            ):
+
+                yield sse_event(
+                    "error",
+                    {"code": "security_output_blocked"}
+                )
+
+                return
+
+            if (
+                conversation.messages
+                and conversation.messages[-1].role == "assistant"
+                and not output_is_safe(
+                    conversation.messages[-1].content,
+                    api_key=api_key
+                )
+            ):
+
+                yield sse_event(
+                    "error",
+                    {"code": "security_output_blocked"}
+                )
+
+                return
+
+            for chunk in parts:
+
+                data = {"text": chunk}
+
+                if rag_service is not None:
+
+                    data["provisional"] = True
+
+                yield sse_event("delta", data)
 
             if used_model:
 
