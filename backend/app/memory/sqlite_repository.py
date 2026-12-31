@@ -1,5 +1,7 @@
 """Persistent SQLite conversation repository."""
 
+import json
+
 from datetime import datetime
 from uuid import UUID, uuid4
 
@@ -136,6 +138,100 @@ class SQLiteConversationRepository(ConversationRepository):
         conversation: Conversation
     ) -> None:
 
+        self._save(conversation_id, conversation)
+
+    def save_with_rag(
+        self,
+        conversation_id: str,
+        conversation: Conversation,
+        *,
+        rag_status: str,
+        citations: list[dict]
+    ) -> None:
+
+        if rag_status not in (
+            "cited",
+            "no_references",
+            "insufficient_context"
+        ):
+            raise ValueError("Invalid RAG status")
+
+        if not isinstance(citations, list):
+            raise TypeError("Citations must be a list")
+
+        if (rag_status == "cited") != bool(citations):
+            raise ValueError("Inconsistent citation status")
+
+        fields = {
+            "label",
+            "document_id",
+            "chunk_id",
+            "source",
+            "start",
+            "end"
+        }
+
+        labels = set()
+
+        for citation in citations:
+
+            if not isinstance(citation, dict):
+                raise TypeError("Invalid citation object")
+
+            if set(citation) != fields:
+                raise ValueError("Invalid citation fields")
+
+            for name in (
+                "label",
+                "document_id",
+                "chunk_id",
+                "source"
+            ):
+
+                if not isinstance(citation[name], str):
+                    raise TypeError("Invalid citation text")
+
+                if not citation[name].strip():
+                    raise ValueError("Empty citation field")
+
+            start = citation["start"]
+            end = citation["end"]
+
+            if (
+                type(start) is not int
+                or type(end) is not int
+                or not 0 <= start < end
+            ):
+                raise ValueError("Invalid citation offsets")
+
+            if citation["label"] in labels:
+                raise ValueError("Duplicate citation label")
+
+            labels.add(citation["label"])
+
+        metadata = (
+            rag_status,
+            json.dumps(
+                citations,
+                ensure_ascii=False,
+                allow_nan=False
+            )
+        )
+
+        self._save(
+            conversation_id,
+            conversation,
+            rag_metadata=metadata
+        )
+
+    def _save(
+        self,
+        conversation_id: str,
+        conversation: Conversation,
+        *,
+        rag_metadata: tuple[str, str] | None = None
+    ) -> None:
+
         if not isinstance(conversation, Conversation):
 
             raise TypeError("Invalid conversation object")
@@ -169,6 +265,17 @@ class SQLiteConversationRepository(ConversationRepository):
 
             new_messages = proposed[len(existing):]
 
+            if rag_metadata is not None:
+
+                if (
+                    len(new_messages) != 2
+                    or new_messages[0].role != "user"
+                    or new_messages[1].role != "assistant"
+                ):
+                    raise ValueError(
+                        "RAG persistence requires one new turn"
+                    )
+
             if not new_messages:
                 return
 
@@ -196,6 +303,28 @@ class SQLiteConversationRepository(ConversationRepository):
                 )
             )
 
+            if rag_metadata is not None:
+
+                status, citations_json = rag_metadata
+
+                connection.execute(
+                    '''
+                    INSERT INTO message_rag (
+                        conversation_id,
+                        position,
+                        rag_status,
+                        citations_json
+                    )
+                    VALUES (?, ?, ?, ?)
+                    ''',
+                    (
+                        conversation_id,
+                        len(proposed) - 1,
+                        status,
+                        citations_json
+                    )
+                )
+
             updated = max(
                 utc_now(),
                 datetime.fromisoformat(
@@ -212,6 +341,51 @@ class SQLiteConversationRepository(ConversationRepository):
                 """,
                 (updated, conversation_id)
             )
+
+    def get_with_rag(
+        self,
+        conversation_id: str
+    ) -> tuple[Conversation, dict[int, dict]]:
+
+        with self.database.transaction() as connection:
+
+            self._require_conversation(
+                connection,
+                conversation_id
+            )
+
+            messages = self._read_messages(
+                connection,
+                conversation_id
+            )
+
+            rows = connection.execute(
+                '''
+                SELECT
+                    position,
+                    rag_status,
+                    citations_json
+                FROM message_rag
+                WHERE conversation_id = ?
+                ORDER BY position
+                ''',
+                (conversation_id,)
+            ).fetchall()
+
+            metadata = {
+                row["position"]: {
+                    "rag_status": row["rag_status"],
+                    "citations": json.loads(
+                        row["citations_json"]
+                    )
+                }
+                for row in rows
+            }
+
+        conversation = Conversation()
+        conversation.messages.extend(messages)
+
+        return conversation, metadata
 
     def delete(
         self,

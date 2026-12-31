@@ -58,7 +58,8 @@ def create_conversation(
 
 @router.get(
     "/{conversation_id}",
-    response_model=ConversationResponse
+    response_model=ConversationResponse,
+    response_model_exclude_none=True
 )
 def get_conversation(
     conversation_id: UUID,
@@ -73,9 +74,27 @@ def get_conversation(
     with request.app.state.conversation_lock:
 
         try:
-            conversation = container.repository.get(
-                str(conversation_id)
+            repository = container.repository
+
+            get_with_rag = getattr(
+                repository,
+                "get_with_rag",
+                None
             )
+
+            if callable(get_with_rag):
+
+                conversation, metadata = get_with_rag(
+                    str(conversation_id)
+                )
+
+            else:
+
+                conversation = repository.get(
+                    str(conversation_id)
+                )
+
+                metadata = {}
 
         except KeyError:
             raise HTTPException(
@@ -90,8 +109,11 @@ def get_conversation(
             messages=[
                 MessageResponse(
                     role=message.role,
-                    content=message.content
+                    content=message.content,
+                    **metadata.get(position, {})
                 )
-                for message in conversation.messages
+                for position, message in enumerate(
+                    conversation.messages
+                )
             ]
         )

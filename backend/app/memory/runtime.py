@@ -16,6 +16,8 @@ from backend.app.core.container import (
 
 from backend.app.memory.database import SQLiteDatabase
 
+from backend.app.rag.runtime import build_knowledge_service
+
 from backend.app.memory.sqlite_repository import (
     SQLiteConversationRepository,
 )
@@ -30,7 +32,9 @@ def build_persistent_container(
     database_path: str | Path | None = None,
     provider_name: str | None = None,
     cloud_bindings: tuple[ProviderBinding, ...] = (),
-    connectivity: ConnectivityState = ConnectivityState.UNKNOWN
+    connectivity: ConnectivityState = ConnectivityState.UNKNOWN,
+    knowledge_root: str | Path | None = None,
+    knowledge_database_path: str | Path | None = None
 ) -> ApplicationContainer:
 
     path = (
@@ -38,6 +42,20 @@ def build_persistent_container(
         if database_path is not None
         else BASE_DIR / "data" / "aql-ai.sqlite3"
     )
+
+    if (knowledge_root is None) != (knowledge_database_path is None):
+
+        raise ValueError(
+            "Both knowledge paths must be provided"
+        )
+
+    if knowledge_database_path is not None:
+
+        if Path(knowledge_database_path).resolve() == path.resolve():
+
+            raise ValueError(
+                "Memory and knowledge databases must be separate"
+            )
 
     database = SQLiteDatabase(path)
 
@@ -66,7 +84,17 @@ def build_persistent_container(
         orchestrator
     )
 
+    knowledge_service = None
+
+    if knowledge_root is not None:
+
+        knowledge_service = build_knowledge_service(
+            document_root=knowledge_root,
+            database_path=knowledge_database_path
+        )
+
     return replace(
         container,
-        memory_services=services
+        memory_services=services,
+        knowledge_service=knowledge_service
     )

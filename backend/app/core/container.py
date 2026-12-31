@@ -54,6 +54,9 @@ from backend.app.orchestration.llama_token_counter import (
 )
 
 
+from backend.app.rag.knowledge_base import KnowledgeBaseService
+
+
 @dataclass(frozen=True)
 class ApplicationContainer:
 
@@ -62,6 +65,8 @@ class ApplicationContainer:
     memory_services: MemoryServices | None = None
 
     hybrid_runtime: HybridRuntime | None = None
+
+    knowledge_service: KnowledgeBaseService | None = None
 
     def build_stream_service(
         self,

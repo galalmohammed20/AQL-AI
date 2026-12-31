@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 
 class DatabaseSchemaError(RuntimeError):
@@ -109,6 +109,64 @@ MIGRATIONS = {
         """
         CREATE INDEX idx_conversations_updated_at
         ON conversations(updated_at)
+        """,
+    ),
+
+    3: (
+        """
+        CREATE TABLE message_rag (
+            conversation_id TEXT NOT NULL,
+            position INTEGER NOT NULL
+                CHECK (position >= 0),
+
+            rag_status TEXT NOT NULL
+                CHECK (
+                    rag_status IN (
+                        'cited',
+                        'no_references',
+                        'insufficient_context'
+                    )
+                ),
+
+            citations_json TEXT NOT NULL
+                CHECK (json_valid(citations_json))
+                CHECK (json_type(citations_json) = 'array')
+                CHECK (
+                    (
+                        rag_status = 'cited'
+                        AND json_array_length(citations_json) > 0
+                    )
+                    OR
+                    (
+                        rag_status != 'cited'
+                        AND json_array_length(citations_json) = 0
+                    )
+                ),
+
+            PRIMARY KEY (conversation_id, position),
+
+            FOREIGN KEY (conversation_id, position)
+                REFERENCES messages(conversation_id, position)
+                ON DELETE CASCADE
+        ) STRICT
+        """,
+
+        """
+        CREATE TRIGGER message_rag_assistant_only
+        BEFORE INSERT ON message_rag
+        WHEN NOT EXISTS (
+            SELECT 1
+            FROM messages
+            WHERE conversation_id = NEW.conversation_id
+              AND position = NEW.position
+              AND role = 'assistant'
+        )
+        BEGIN
+            SELECT RAISE(
+                ABORT,
+                'RAG metadata requires an assistant message'
+            );
+        END
         """,
     ),
 }

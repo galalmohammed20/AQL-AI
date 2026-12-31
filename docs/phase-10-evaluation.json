@@ -1,0 +1,58 @@
+{
+  "documents": 10,
+  "queries": 10,
+  "methods": {
+    "keyword": {
+      "hit_at_1": 1.0,
+      "hit_at_3": 1.0,
+      "mrr_at_3": 1.0,
+      "requests": 100,
+      "median_ms": 0.48374999997236046,
+      "p95_ms": 0.6298000000128923,
+      "maximum_ms": 0.7930000000442305
+    },
+    "vector": {
+      "hit_at_1": 1.0,
+      "hit_at_3": 1.0,
+      "mrr_at_3": 1.0,
+      "requests": 100,
+      "median_ms": 2.0024499999919954,
+      "p95_ms": 2.3453999999674124,
+      "maximum_ms": 3.254200000014862
+    },
+    "hybrid": {
+      "hit_at_1": 1.0,
+      "hit_at_3": 1.0,
+      "mrr_at_3": 1.0,
+      "requests": 100,
+      "median_ms": 2.9901000000052136,
+      "p95_ms": 6.326600000022609,
+      "maximum_ms": 17.15530100000251
+    },
+    "reranked": {
+      "hit_at_1": 1.0,
+      "hit_at_3": 1.0,
+      "mrr_at_3": 1.0,
+      "requests": 100,
+      "median_ms": 2.695850000009159,
+      "p95_ms": 3.5917000000154076,
+      "maximum_ms": 4.548800999998548
+    }
+  },
+  "indexing_ms": 19.20310100001643,
+  "unrelated_queries": {
+    "volcanic magma planetary geology": {
+      "keyword": 0,
+      "vector": 1,
+      "hybrid": 1,
+      "reranked": 1
+    },
+    "وصفات المعجنات والحلويات": {
+      "keyword": 0,
+      "vector": 1,
+      "hybrid": 1,
+      "reranked": 1
+    }
+  },
+  "acceptance": true
+}

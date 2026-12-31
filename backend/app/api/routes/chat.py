@@ -1,4 +1,4 @@
-"""Hybrid chat API routes for AQL AI."""
+"""Hybrid and RAG chat API routes for AQL AI."""
 
 from typing import Annotated
 from uuid import UUID
@@ -11,8 +11,16 @@ from fastapi import (
     Response,
 )
 
-from backend.app.api.dependencies import get_container
+from backend.app.api.rag_history_security import (
+    load_protected_history,
+)
 
+from backend.app.api.rag_persistence import (
+    persist_turn,
+    require_rag_repository,
+)
+
+from backend.app.api.dependencies import get_container
 from backend.app.api.routing import build_routing_request
 
 from backend.app.api.memory_context import (
@@ -23,10 +31,10 @@ from backend.app.api.memory_context import (
 from backend.app.api.schemas.chat import (
     ChatRequest,
     ChatResponse,
+    CitationResponse,
 )
 
 from backend.app.core.container import ApplicationContainer
-
 from backend.app.core.schemas import Conversation
 
 from backend.app.core.exceptions import (
@@ -51,6 +59,8 @@ from backend.app.routing.errors import (
 
 from backend.app.routing.offline import OfflineModeError
 
+from backend.app.rag.chat_service import RAGChatService
+
 
 router = APIRouter(
     prefix="/api/v1",
@@ -58,7 +68,11 @@ router = APIRouter(
 )
 
 
-@router.post("/chat", response_model=ChatResponse)
+@router.post(
+    "/chat",
+    response_model=ChatResponse,
+    response_model_exclude_none=True
+)
 def chat(
     payload: ChatRequest,
     request: Request,
@@ -68,6 +82,32 @@ def chat(
         Depends(get_container)
     ]
 ) -> ChatResponse:
+
+    if payload.use_rag:
+
+        if payload.mode == RoutingMode.CLOUD:
+
+            raise HTTPException(
+                403,
+                "Cloud RAG is not permitted"
+            )
+
+        if payload.use_memory:
+
+            raise HTTPException(
+                422,
+                "Combined memory and RAG is not supported"
+            )
+
+        if (
+            container.hybrid_runtime is None
+            or container.knowledge_service is None
+        ):
+
+            raise HTTPException(
+                503,
+                "RAG services are unavailable"
+            )
 
     routing_request = build_routing_request(payload)
 
@@ -93,6 +133,9 @@ def chat(
 
     repository = container.repository
 
+    if payload.use_rag:
+        require_rag_repository(repository)
+
     with request.app.state.conversation_lock:
 
         conversation = Conversation()
@@ -103,7 +146,18 @@ def chat(
 
             try:
 
-                existing = repository.get(identifier)
+                existing, protected_payload = (
+                    load_protected_history(
+                        repository,
+                        identifier,
+                        payload,
+                        container=container
+                    )
+                )
+
+                routing_request = build_routing_request(
+                    protected_payload
+                )
 
             except KeyError:
 
@@ -116,38 +170,63 @@ def chat(
                 existing.messages
             )
 
+        rag_options = {}
+
         try:
 
             if container.hybrid_runtime is not None:
 
-                result = HybridChatService(container).send(
-                    conversation,
-                    payload.message,
-                    routing_request,
-                    classification=payload.data_classification
-                )
+                if payload.use_rag:
+
+                    result = RAGChatService(container).send(
+                        conversation,
+                        payload.message,
+                        routing_request,
+                        classification=payload.data_classification
+                    )
+
+                    rag_options = {
+                        "rag_status": result.status,
+                        "citations": [
+                            CitationResponse.model_validate(
+                                citation
+                            )
+                            for citation in result.citations
+                        ],
+                    }
+
+                else:
+
+                    result = HybridChatService(container).send(
+                        conversation,
+                        payload.message,
+                        routing_request,
+                        classification=payload.data_classification
+                    )
 
                 reply = result.response
 
-                model = result.decision.model
+                if result.decision is not None:
 
-                http_response.headers[
-                    "X-AQL-Model"
-                ] = model.model_id
+                    model = result.decision.model
 
-                http_response.headers[
-                    "X-AQL-Provider"
-                ] = model.provider
+                    http_response.headers[
+                        "X-AQL-Model"
+                    ] = model.model_id
 
-                http_response.headers[
-                    "X-AQL-Location"
-                ] = model.location
+                    http_response.headers[
+                        "X-AQL-Provider"
+                    ] = model.provider
 
-                http_response.headers[
-                    "X-AQL-Attempts"
-                ] = ",".join(
-                    result.attempted_models
-                )
+                    http_response.headers[
+                        "X-AQL-Location"
+                    ] = model.location
+
+                    http_response.headers[
+                        "X-AQL-Attempts"
+                    ] = ",".join(
+                        result.attempted_models
+                    )
 
             else:
 
@@ -209,10 +288,16 @@ def chat(
 
         response = ChatResponse(
             conversation_id=UUID(identifier),
-            reply=reply.content
+            reply=reply.content,
+            **rag_options
         )
 
-        repository.save(identifier, conversation)
+        persist_turn(
+            repository,
+            identifier,
+            conversation,
+            rag_result=result if payload.use_rag else None
+        )
 
         http_response.headers[
             "Cache-Control"

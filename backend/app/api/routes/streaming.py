@@ -15,6 +15,15 @@ from fastapi import (
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 
+from backend.app.api.rag_history_security import (
+    load_protected_history,
+)
+
+from backend.app.api.rag_persistence import (
+    persist_turn,
+    require_rag_repository,
+)
+
 from backend.app.api.dependencies import get_container
 from backend.app.api.memory_context import (
     validate_memory_access,
@@ -35,6 +44,16 @@ from backend.app.core.stream_chat_service import StreamChatService
 from backend.app.core.logger import get_logger
 from backend.app.llm.echo import EchoProvider
 
+
+
+from contextlib import nullcontext
+from dataclasses import asdict
+
+from backend.app.routing.schemas import RoutingMode
+
+from backend.app.rag.stream_chat import RAGStreamingService
+from backend.app.rag.security import RAGPrivacyError
+from backend.app.rag.citations import CitationValidationError
 
 router = APIRouter(
     prefix="/api/v1",
@@ -100,28 +119,54 @@ async def stream_chat(
     ]
 ):
 
-    selection = select_streaming_provider(
-        container,
-        payload
-    )
+    routing_payload = payload
 
-    validate_memory_access(container, payload.use_memory)
+    rag_service = None
 
-    provider = selection.provider
+    if payload.use_rag:
 
-    if not callable(getattr(provider, "stream", None)):
+        if payload.mode == RoutingMode.CLOUD:
 
-        if isinstance(provider, EchoProvider):
-            provider = EchoStreamAdapter(provider)
-        else:
             raise HTTPException(
-                status_code=503,
-                detail="Streaming is not available"
+                403,
+                "Cloud RAG is not permitted"
             )
 
-    service = container.build_stream_service(provider)
+        if payload.use_memory:
+
+            raise HTTPException(
+                422,
+                "Combined memory and RAG is not supported"
+            )
+
+        if len(payload.message) > 2000:
+
+            raise HTTPException(
+                422,
+                "RAG question exceeds size limit"
+            )
+
+        if (
+            container.hybrid_runtime is None
+            or container.knowledge_service is None
+        ):
+
+            raise HTTPException(
+                503,
+                "RAG services are unavailable"
+            )
+
+        routing_payload = payload.model_copy(
+            update={
+                "mode": RoutingMode.LOCAL,
+                "allow_cloud": False
+            }
+        )
 
     repository = container.repository
+
+    if payload.use_rag:
+        require_rag_repository(repository)
     lock = request.app.state.conversation_lock
 
     identifier = (
@@ -136,19 +181,32 @@ async def stream_chat(
 
             conversation = Conversation()
 
+            protected_payload = routing_payload
+
             if identifier is not None:
 
-                existing = repository.get(identifier)
+                existing, protected_payload = (
+                    load_protected_history(
+                        repository,
+                        identifier,
+                        routing_payload,
+                        container=container
+                    )
+                )
 
                 conversation.messages.extend(
                     existing.messages
                 )
 
-            return conversation, tuple(conversation.messages)
+            return (
+                conversation,
+                tuple(conversation.messages),
+                protected_payload
+            )
 
     try:
 
-        conversation, baseline = await run_in_threadpool(
+        conversation, baseline, routing_payload = await run_in_threadpool(
             load_snapshot
         )
 
@@ -159,7 +217,70 @@ async def stream_chat(
             detail="Conversation not found"
         ) from None
 
-    def commit():
+    selection = select_streaming_provider(
+        container,
+        routing_payload
+    )
+
+    if payload.use_rag:
+
+        if (
+            selection.runtime is None
+            or selection.decision is None
+        ):
+
+            raise HTTPException(
+                503,
+                "RAG streaming runtime is unavailable"
+            )
+
+        binding = selection.runtime.get_binding(
+            selection.decision.model.model_id
+        )
+
+        try:
+
+            rag_service = RAGStreamingService(
+                container,
+                binding
+            )
+
+        except RAGPrivacyError:
+
+            raise HTTPException(
+                403,
+                "RAG provider is not authorized"
+            ) from None
+
+        service = None
+
+    else:
+
+        validate_memory_access(
+            container,
+            payload.use_memory
+        )
+
+        provider = selection.provider
+
+        if not callable(getattr(provider, "stream", None)):
+
+            if isinstance(provider, EchoProvider):
+
+                provider = EchoStreamAdapter(provider)
+
+            else:
+
+                raise HTTPException(
+                    503,
+                    "Streaming is not available"
+                )
+
+        service = container.build_stream_service(
+            provider
+        )
+
+    def commit(rag_result=None):
 
         with lock:
 
@@ -175,43 +296,112 @@ async def stream_chat(
             else:
                 target = repository.create()
 
-            repository.save(target, conversation)
+            persist_turn(
+                repository,
+                target,
+                conversation,
+                rag_result=rag_result
+            )
 
             return target
 
     async def generate_events():
 
+        rag_result = None
+
+        used_model = True
+
         try:
 
-            with selection.guard():
-                async with asyncio.timeout(120):
+            async with asyncio.timeout(120):
 
-                    memory_options = await run_in_threadpool(
-                        prepare_memory_context,
-                        container,
+                if rag_service is not None:
+
+                    plan = await run_in_threadpool(
+                        rag_service.prepare,
                         conversation,
-                        payload.message,
-                        payload.use_memory
+                        payload.message
                     )
 
-                    async with aclosing(
-                        service.stream(
+                    used_model = plan.context is not None
+
+                    parts = []
+
+                    guard = (
+                        selection.guard()
+                        if used_model
+                        else nullcontext()
+                    )
+
+                    with guard:
+
+                        async with aclosing(
+                            rag_service.stream(plan)
+                        ) as chunks:
+
+                            async for chunk in chunks:
+
+                                parts.append(chunk)
+
+                                yield sse_event(
+                                    "delta",
+                                    {
+                                        "text": chunk,
+                                        "provisional": True
+                                    }
+                                )
+
+                        rag_result = rag_service.finish(
+                            plan,
+                            "".join(parts),
+                            conversation
+                        )
+
+                else:
+
+                    with selection.guard():
+
+                        memory_options = await run_in_threadpool(
+                            prepare_memory_context,
+                            container,
                             conversation,
                             payload.message,
-                            **memory_options
+                            payload.use_memory
                         )
-                    ) as chunks:
 
-                        async for chunk in chunks:
-
-                            yield sse_event(
-                                "delta",
-                                {"text": chunk}
+                        async with aclosing(
+                            service.stream(
+                                conversation,
+                                payload.message,
+                                **memory_options
                             )
+                        ) as chunks:
 
-            selection.record_success()
+                            async for chunk in chunks:
 
-            target = await run_in_threadpool(commit)
+                                yield sse_event(
+                                    "delta",
+                                    {"text": chunk}
+                                )
+
+            if used_model:
+
+                selection.record_success()
+
+            target = await run_in_threadpool(commit, rag_result)
+
+            if rag_result is not None:
+
+                yield sse_event(
+                    "citations",
+                    {
+                        "citations": [
+                            asdict(citation)
+                            for citation in rag_result.citations
+                        ],
+                        "rag_status": rag_result.status
+                    }
+                )
 
             yield sse_event(
                 "done",
@@ -221,7 +411,15 @@ async def stream_chat(
         except asyncio.CancelledError:
 
             logger.info("stream_cancelled")
+
             raise
+
+        except CitationValidationError:
+
+            yield sse_event(
+                "error",
+                {"code": "invalid_citations"}
+            )
 
         except ConversationConflictError:
 

@@ -3,6 +3,7 @@ from pydantic import StrictBool
 """Request and response schemas for the Chat API."""
 
 from uuid import UUID
+from typing import Literal
 
 from backend.app.routing.schemas import RoutingMode
 
@@ -27,6 +28,7 @@ class ChatRequest(BaseModel):
     conversation_id: UUID | None = None
 
     use_memory: StrictBool = False
+    use_rag: StrictBool = False
 
     mode: RoutingMode = RoutingMode.LOCAL
 
@@ -46,6 +48,18 @@ class ChatRequest(BaseModel):
         return value
 
 
+class CitationResponse(BaseModel):
+
+    model_config = ConfigDict(from_attributes=True)
+
+    label: str
+    document_id: str
+    chunk_id: str
+    source: str
+    start: int
+    end: int
+
+
 class ChatResponse(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
@@ -56,6 +70,14 @@ class ChatResponse(BaseModel):
         strict=True,
         min_length=1
     )
+
+    citations: list[CitationResponse] | None = None
+
+    rag_status: Literal[
+        "cited",
+        "no_references",
+        "insufficient_context"
+    ] | None = None
 
     @field_validator("reply")
     @classmethod
