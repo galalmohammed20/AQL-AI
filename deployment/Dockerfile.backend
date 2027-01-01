@@ -1,0 +1,11 @@
+# Optional local Linux backend container. Initial build needs cached/downloaded base and wheels.
+FROM python:3.14-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HOME=/home/aql
+WORKDIR /app
+RUN python -m venv /opt/venv
+COPY requirements.lock.txt /app/requirements.lock.txt
+RUN /opt/venv/bin/python -m pip install --no-cache-dir -r /app/requirements.lock.txt
+COPY backend /app/backend
+RUN mkdir -p /app/data /home/aql/.config/aql-ai && chown -R 10001:10001 /app/data /home/aql
+USER 10001:10001
+CMD ["/opt/venv/bin/python","-m","uvicorn","backend.app.api.app:app","--host","127.0.0.1","--port","8000","--workers","1"]

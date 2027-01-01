@@ -1,0 +1,10 @@
+*
+!backend/
+!backend/**
+!requirements.lock.txt
+**/__pycache__/
+**/*.pyc
+**/.env
+**/*.key
+**/*.pem
+**/*.sqlite3

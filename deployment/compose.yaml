@@ -1,0 +1,47 @@
+# Optional Linux host-network backend, not a replacement for the current WSL launcher.
+services:
+  backend:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile.backend
+    network_mode: host
+    user: "${AQL_UID:?Set Linux UID}:${AQL_GID:?Set Linux GID}"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:mode=1777
+    environment:
+      LLM_PROVIDER: llama_cpp
+      LLAMA_CPP_BASE_URL: http://127.0.0.1:8081
+      LLAMA_CPP_MODEL: qwen2.5-0.5b-instruct
+      CLOUD_ENABLED: "false"
+      HOME: /home/aql
+      AQL_AGENT_ISOLATION: process
+    volumes:
+      - type: bind
+        source: "${AQL_CONTAINER_DATA:?Choose separate initialized data directory}"
+        target: /app/data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${HOME}/.config/aql-ai/backend-api.key"
+        target: /home/aql/.config/aql-ai/backend-api.key
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${HOME}/.config/aql-ai/llama-api.key"
+        target: /home/aql/.config/aql-ai/llama-api.key
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD","/opt/venv/bin/python","-c","import json,urllib.request; r=urllib.request.urlopen('http://127.0.0.1:8000/ready',timeout=3); assert json.load(r)=={'status':'ready'}"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    stop_grace_period: 30s
