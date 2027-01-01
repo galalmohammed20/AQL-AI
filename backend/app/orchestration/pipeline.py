@@ -68,7 +68,7 @@ class RequestPipeline:
 
         # Stage 3: Apply input token budget.
 
-        fitted_messages = self.token_budget.fit(
+        fitted_messages, input_token_count = self.token_budget.fit_with_count(
             messages
         )
 
@@ -82,8 +82,6 @@ class RequestPipeline:
 
         return PreparedRequest(
             messages=fitted_messages,
-            input_token_count=self.token_budget.count(
-                fitted_messages
-            ),
+            input_token_count=input_token_count,
             dropped_history_messages=dropped_messages
         )

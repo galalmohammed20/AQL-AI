@@ -69,6 +69,14 @@ def cosine_similarity(
 
     first = unit_vector(first)
 
+    return cosine_with_normalized_query(first, second)
+
+
+def cosine_with_normalized_query(first: Vector, second: Vector) -> float:
+    """Score a previously normalized query against a validated stored vector."""
+    if len(first) != len(second):
+        raise ValueError("Vector dimensions must match")
+
     second = unit_vector(second)
 
     score = math.fsum(

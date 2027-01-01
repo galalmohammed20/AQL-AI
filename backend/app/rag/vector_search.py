@@ -7,7 +7,8 @@ from contextlib import closing
 
 from backend.app.rag.embeddings import (
     EmbeddingProvider,
-    cosine_similarity,
+    cosine_with_normalized_query,
+    unit_vector,
 )
 
 from backend.app.rag.vector_store import KnowledgeStore
@@ -75,6 +76,8 @@ class VectorRetriever:
 
             return ()
 
+        normalized_query = unit_vector(query_vector)
+
         def candidates():
 
             with closing(
@@ -90,8 +93,8 @@ class VectorRetriever:
 
                         continue
 
-                    score = cosine_similarity(
-                        query_vector,
+                    score = cosine_with_normalized_query(
+                        normalized_query,
                         stored.vector
                     )
 

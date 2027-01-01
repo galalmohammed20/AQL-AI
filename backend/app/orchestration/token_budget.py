@@ -88,6 +88,14 @@ class TokenBudget:
         messages: tuple[Message, ...]
     ) -> tuple[Message, ...]:
 
+        return self.fit_with_count(messages)[0]
+
+    def fit_with_count(
+        self,
+        messages: tuple[Message, ...]
+    ) -> tuple[tuple[Message, ...], int]:
+        """Return the fitted prompt and its validated count from the same check."""
+
         if not isinstance(messages, tuple):
             raise TypeError("Messages must be a tuple")
 
@@ -118,9 +126,11 @@ class TokenBudget:
 
             candidate = (*system, *history, *current)
 
-            if self.count(candidate) <= self.input_budget:
+            count = self.count(candidate)
 
-                return candidate
+            if count <= self.input_budget:
+
+                return candidate, count
 
             if not history:
 
