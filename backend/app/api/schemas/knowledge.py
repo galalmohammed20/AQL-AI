@@ -138,3 +138,19 @@ class KnowledgeStatsResponse(BaseModel):
     documents: int
     chunks: int
     embeddings: int
+
+
+class DocumentUploadRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    filename: str = Field(strict=True, min_length=1, max_length=120)
+    content_base64: str = Field(strict=True, min_length=4, max_length=349528, repr=False)
+    confirmed: StrictBool = False
+
+
+class KnowledgeChunkResponse(BaseModel):
+    document_id: str
+    chunk_id: str
+    source: str
+    start: int
+    end: int
+    text: str

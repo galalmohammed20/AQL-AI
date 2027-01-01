@@ -294,7 +294,10 @@ async def stream_chat(
 
             if identifier is not None:
 
-                current = repository.get(identifier)
+                try:
+                    current = repository.get(identifier)
+                except KeyError:
+                    raise ConversationConflictError() from None
 
                 if tuple(current.messages) != baseline:
                     raise ConversationConflictError()

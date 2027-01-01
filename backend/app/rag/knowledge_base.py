@@ -1,11 +1,13 @@
 """Knowledge base management for AQL AI."""
 
 import re
+import hashlib
+import unicodedata
 
 from contextlib import closing
 from pathlib import Path
 
-from backend.app.rag.ingestion import DocumentIngestionService
+from backend.app.rag.ingestion import DocumentIngestionService, IngestedDocument, SUPPORTED_TYPES
 from backend.app.rag.parser import DocumentParser
 from backend.app.rag.normalizer import TextNormalizer
 from backend.app.rag.chunker import TextChunker
@@ -22,6 +24,9 @@ from backend.app.rag.vector_search import VectorRetriever
 from backend.app.rag.hybrid_search import HybridRetriever
 from backend.app.rag.reranker import RerankedRetriever
 from backend.app.rag.retrieval_models import RetrievalHit
+
+
+MAX_UPLOAD_BYTES = 256 * 1024
 
 
 class KnowledgeBaseService:
@@ -77,6 +82,31 @@ class KnowledgeBaseService:
 
         ingested = self.ingestion.ingest(filename)
 
+        return self._index(ingested, replace_existing=replace_existing)
+
+    def upload_document(self, filename: str, content: bytes) -> DocumentMetadata:
+        # Browser uploads are indexed directly; names are labels, not file paths.
+        if (
+            not isinstance(filename, str) or filename != filename.strip()
+            or not 1 <= len(filename) <= 120 or filename.startswith(".")
+            or any(c in filename for c in ("/", "\\", ":"))
+            or any(unicodedata.category(c).startswith("C") for c in filename)
+            or Path(filename).suffix.lower() not in SUPPORTED_TYPES
+        ):
+            raise ValueError("Invalid uploaded filename")
+        if not isinstance(content, bytes) or not 1 <= len(content) <= MAX_UPLOAD_BYTES:
+            raise ValueError("Invalid uploaded document size")
+        ingested = IngestedDocument(
+            source="uploads/" + filename,
+            media_type=SUPPORTED_TYPES[Path(filename).suffix.lower()],
+            size_bytes=len(content),
+            sha256=hashlib.sha256(content).hexdigest(),
+            content=content,
+        )
+        # Distinct versions of the same name may coexist; no other source is replaced.
+        return self._index(ingested, replace_existing=False)
+
+    def _index(self, ingested: IngestedDocument, *, replace_existing: bool):
         parsed = self.parser.parse(ingested)
 
         normalized = self.normalizer.normalize(parsed)
@@ -221,3 +251,19 @@ class KnowledgeBaseService:
     def stats(self) -> dict[str, int]:
 
         return self.store.counts()
+
+
+    def get_chunk(self, document_id: str, chunk_id: str) -> dict:
+        self._validate_id(document_id)
+        self._validate_id(chunk_id)
+        with closing(self.store.connect()) as connection:
+            row = connection.execute("""
+                SELECT d.document_id, c.chunk_id, d.source,
+                       c.start_offset AS start, c.end_offset AS end, c.text
+                FROM kb_chunks c
+                JOIN kb_documents d ON c.document_id = d.document_id
+                WHERE d.document_id = ? AND c.chunk_id = ?
+            """, (document_id, chunk_id)).fetchone()
+            if row is None:
+                raise KeyError("Chunk not found")
+            return dict(row)

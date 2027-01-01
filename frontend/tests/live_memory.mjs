@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict'
+import {ApiClient,ApiError} from '../src/api/client.ts'
+import {createMemory,listMemories,searchMemories,updateMemory,deleteMemory} from '../src/api/memory.ts'
+import {createConversation,getConversation} from '../src/api/conversations.ts'
+import {streamChat} from '../src/api/stream.ts'
+const {AQL_TEST_ORIGIN:origin,AQL_TEST_KEY:key,AQL_TEST_PROJECT:project,AQL_TEST_CODE:code}=process.env
+assert.ok(origin&&key&&project&&code)
+globalThis.window={location:{origin}}
+const client=new ApiClient(key)
+await assert.rejects(listMemories('wrong'),e=>e instanceof ApiError&&e.status===401)
+await assert.rejects(client.request('/api/v1/memories',AbortSignal.timeout(1000),{content:'unconfirmed',kind:'note',confirmed:false}),e=>e instanceof ApiError&&e.status===403)
+assert.equal((await listMemories(key)).length,0)
+console.log('PASS authentication and confirmation')
+const fact=await createMemory(key,`The code for ${project} is ${code}.`,'fact',true)
+const pref=await createMemory(key,'I prefer Python for network automation.','preference',true)
+const note=await createMemory(key,'Review DNS lab notes.','note',true)
+assert.equal((await listMemories(key)).length,3)
+assert.deepEqual((await listMemories(key,'fact')).map(r=>r.memory_id),[fact.memory_id])
+assert.equal((await listMemories(key,'preference'))[0].memory_id,pref.memory_id)
+console.log('PASS creation and filtering all types')
+const matches=await searchMemories(key,project,'fact')
+assert.equal(matches[0].memory.memory_id,fact.memory_id)
+assert.ok(matches[0].score>0)
+console.log('PASS local keyword search')
+const updated=await updateMemory(key,note.memory_id,'Review TCP lab notes.','note',true)
+assert.equal(updated.content,'Review TCP lab notes.')
+assert.equal((await listMemories(key,'note'))[0].content,updated.content)
+console.log('PASS confirmed update')
+const {conversation_id:id}=await createConversation(key,AbortSignal.timeout(10000))
+const question=`What is the code for ${project}? Answer briefly.`
+const enabled=await streamChat(key,question,id,AbortSignal.timeout(120000),()=>{},false,true)
+assert.ok(enabled.reply.includes(code),'Model did not return expected value')
+assert.equal(enabled.rag,undefined)
+const history=await getConversation(key,id)
+assert.equal(history.messages[0].content,question)
+assert.equal(history.messages[1].content,enabled.reply)
+assert.equal(history.messages.length,2)
+console.log('PASS local memory-assisted inference and original history')
+const {conversation_id:fresh}=await createConversation(key,AbortSignal.timeout(10000))
+const off=await streamChat(key,question,fresh,AbortSignal.timeout(120000),()=>{})
+assert.ok(!off.reply.includes(code),'Unexpected memory access with opt-in disabled')
+console.log('PASS disabled memory in fresh conversation')
+await deleteMemory(key,fact.memory_id,true)
+await assert.rejects(client.request(`/api/v1/memories/${fact.memory_id}`),e=>e instanceof ApiError&&e.status===404)
+assert.deepEqual(await searchMemories(key,project,'fact'),[])
+assert.equal((await getConversation(key,id)).messages[1].content,enabled.reply)
+console.log('PASS confirmed deletion, historical answer preserved')
+console.log('MEMORY INTEGRATION PASSED (7 groups)')

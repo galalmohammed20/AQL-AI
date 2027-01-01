@@ -7,6 +7,7 @@ from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
+    Query,
     Request,
     Response,
     status,
@@ -16,8 +17,15 @@ from backend.app.api.dependencies import get_container
 from backend.app.api.schemas.conversation import (
     ConversationResponse,
     MessageResponse,
+    ConversationList,
+    ConversationSummary,
+    ConversationUpdate,
+    ConversationDelete,
+    ConversationSearch,
 )
 from backend.app.core.container import ApplicationContainer
+from backend.app.memory.conversation_catalog import ConversationCatalog
+from backend.app.memory.sqlite_repository import SQLiteConversationRepository
 
 
 router = APIRouter(
@@ -116,4 +124,83 @@ def get_conversation(
                     conversation.messages
                 )
             ]
+        )
+
+
+def catalog_for(container):
+    if not isinstance(container.repository, SQLiteConversationRepository):
+        raise HTTPException(503, "Persistent conversation catalog unavailable")
+    return ConversationCatalog(container.repository.database)
+
+
+@router.get("", response_model=ConversationList)
+def list_conversations(
+    request: Request,
+    container: Annotated[ApplicationContainer, Depends(get_container)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0, le=100000)] = 0,
+):
+    with request.app.state.conversation_lock:
+        return catalog_for(container).list("", limit, offset)
+
+
+@router.patch("/{conversation_id}", response_model=ConversationSummary)
+def update_conversation(
+    conversation_id: UUID,
+    payload: ConversationUpdate,
+    request: Request,
+    container: Annotated[ApplicationContainer, Depends(get_container)],
+):
+    with request.app.state.conversation_lock:
+        try:
+            return catalog_for(container).update(
+                str(conversation_id), title=payload.title, pinned=payload.pinned
+            )
+        except KeyError:
+            raise HTTPException(404, "Conversation not found") from None
+
+
+@router.post("/{conversation_id}/open", response_model=ConversationResponse,
+             response_model_exclude_none=True)
+def open_conversation(
+    conversation_id: UUID,
+    request: Request,
+    response: Response,
+    container: Annotated[ApplicationContainer, Depends(get_container)],
+):
+    with request.app.state.conversation_lock:
+        try:
+            catalog_for(container).opened(str(conversation_id))
+        except KeyError:
+            raise HTTPException(404, "Conversation not found") from None
+    return get_conversation(conversation_id, request, response, container)
+
+
+@router.delete("/{conversation_id}")
+def delete_conversation(
+    conversation_id: UUID,
+    payload: ConversationDelete,
+    request: Request,
+    container: Annotated[ApplicationContainer, Depends(get_container)],
+):
+    if not payload.confirmed:
+        raise HTTPException(403, "Explicit confirmation required")
+    with request.app.state.conversation_lock:
+        catalog_for(container)
+        try:
+            container.repository.delete(str(conversation_id))
+        except KeyError:
+            raise HTTPException(404, "Conversation not found") from None
+    return {"deleted": True}
+
+
+@router.post("/search", response_model=ConversationList)
+def search_conversations(
+    payload: ConversationSearch,
+    request: Request,
+    container: Annotated[ApplicationContainer, Depends(get_container)],
+):
+    with request.app.state.conversation_lock:
+        return catalog_for(container).list(
+            payload.query.strip(), payload.limit, payload.offset
         )

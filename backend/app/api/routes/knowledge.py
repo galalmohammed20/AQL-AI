@@ -1,6 +1,8 @@
 """Authenticated knowledge base management endpoints."""
 
 import sqlite3
+import base64
+import binascii
 
 from typing import Annotated
 
@@ -27,6 +29,8 @@ from backend.app.api.schemas.knowledge import (
     DocumentResponse,
     KnowledgeMatchResponse,
     KnowledgeStatsResponse,
+    DocumentUploadRequest,
+    KnowledgeChunkResponse,
 )
 
 
@@ -264,3 +268,39 @@ def knowledge_stats(
     return KnowledgeStatsResponse(
         **service.stats()
     )
+
+@router.post("/documents/upload", response_model=DocumentResponse, status_code=201)
+def upload_document(
+    payload: DocumentUploadRequest,
+    response: Response,
+    service: KnowledgeDependency,
+):
+    if not payload.confirmed:
+        raise HTTPException(403, "Explicit upload confirmation required")
+    try:
+        content = base64.b64decode(payload.content_base64, validate=True)
+        document = service.upload_document(payload.filename, content)
+    except (ValueError, binascii.Error):
+        raise HTTPException(422, "Invalid uploaded text document") from None
+    except sqlite3.Error:
+        raise HTTPException(503, "Knowledge database unavailable") from None
+    protect_response(response)
+    response.headers["Location"] = "/api/v1/knowledge/documents/" + document.document_id
+    return DocumentResponse.model_validate(document)
+
+
+@router.get("/documents/{document_id}/chunks/{chunk_id}", response_model=KnowledgeChunkResponse)
+def get_document_chunk(
+    document_id: str,
+    chunk_id: str,
+    response: Response,
+    service: KnowledgeDependency,
+):
+    try:
+        chunk = service.get_chunk(document_id, chunk_id)
+    except KeyError:
+        raise HTTPException(404, "Source chunk not found") from None
+    except ValueError:
+        raise HTTPException(422, "Invalid source identifier") from None
+    protect_response(response)
+    return KnowledgeChunkResponse.model_validate(chunk)

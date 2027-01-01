@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 
 class DatabaseSchemaError(RuntimeError):
@@ -169,6 +169,26 @@ MIGRATIONS = {
         END
         """,
     ),
+    4: (
+        """
+        CREATE TABLE conversation_ui (
+            conversation_id TEXT PRIMARY KEY NOT NULL
+                REFERENCES conversations(id) ON DELETE CASCADE,
+            title TEXT CHECK (title IS NULL OR length(title) BETWEEN 1 AND 120),
+            pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
+            opened_at TEXT
+        ) STRICT
+        """,
+        """
+        CREATE TRIGGER conversation_ui_touch
+        AFTER UPDATE OF revision ON conversations
+        BEGIN
+            INSERT INTO conversation_ui (conversation_id, opened_at)
+            VALUES (NEW.id, NEW.updated_at)
+            ON CONFLICT(conversation_id) DO UPDATE SET opened_at = excluded.opened_at;
+        END
+        """,
+    )
 }
 
 
