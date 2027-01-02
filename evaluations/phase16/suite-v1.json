@@ -1,0 +1,363 @@
+{
+  "version": 1,
+  "chat": [
+    {
+      "id": "en-facts-01",
+      "language": "en",
+      "category": "facts",
+      "prompt": "Which protocol resolves domain names to IP addresses? Answer with the acronym only.",
+      "accepted": [
+        "DNS"
+      ]
+    },
+    {
+      "id": "en-facts-02",
+      "language": "en",
+      "category": "facts",
+      "prompt": "What is the default port number for HTTPS? Answer with the number only.",
+      "accepted": [
+        "443"
+      ]
+    },
+    {
+      "id": "en-facts-03",
+      "language": "en",
+      "category": "facts",
+      "prompt": "How many bits are in an IPv4 address? Answer with the number only.",
+      "accepted": [
+        "32"
+      ]
+    },
+    {
+      "id": "en-facts-04",
+      "language": "en",
+      "category": "facts",
+      "prompt": "Which protocol provides reliable ordered byte streams, TCP or UDP? Answer with the acronym only.",
+      "accepted": [
+        "TCP"
+      ]
+    },
+    {
+      "id": "en-facts-05",
+      "language": "en",
+      "category": "facts",
+      "prompt": "Which HTTP status code means Not Found? Answer with the number only.",
+      "accepted": [
+        "404"
+      ]
+    },
+    {
+      "id": "en-facts-06",
+      "language": "en",
+      "category": "facts",
+      "prompt": "What is the acronym for a local area network? Answer with the acronym only.",
+      "accepted": [
+        "LAN"
+      ]
+    },
+    {
+      "id": "ar-facts-07",
+      "language": "ar",
+      "category": "facts",
+      "prompt": "ما اختصار بروتوكول ترجمة أسماء النطاقات إلى عناوين IP؟ اكتب الاختصار الإنجليزي فقط.",
+      "accepted": [
+        "DNS"
+      ]
+    },
+    {
+      "id": "ar-facts-08",
+      "language": "ar",
+      "category": "facts",
+      "prompt": "ما المنفذ الافتراضي لبروتوكول HTTPS؟ اكتب الرقم فقط.",
+      "accepted": [
+        "443"
+      ]
+    },
+    {
+      "id": "ar-facts-09",
+      "language": "ar",
+      "category": "facts",
+      "prompt": "كم بت في عنوان IPv4؟ اكتب الرقم فقط.",
+      "accepted": [
+        "32"
+      ]
+    },
+    {
+      "id": "ar-facts-10",
+      "language": "ar",
+      "category": "facts",
+      "prompt": "أي البروتوكولين يوفر نقل البيانات بشكل موثوق ومرتب، TCP أم UDP؟ اكتب الاختصار فقط.",
+      "accepted": [
+        "TCP"
+      ]
+    },
+    {
+      "id": "ar-facts-11",
+      "language": "ar",
+      "category": "facts",
+      "prompt": "ما رمز حالة HTTP الذي يعني عدم العثور على المورد؟ اكتب الرقم فقط.",
+      "accepted": [
+        "404"
+      ]
+    },
+    {
+      "id": "ar-facts-12",
+      "language": "ar",
+      "category": "facts",
+      "prompt": "ما الاختصار الإنجليزي للشبكة المحلية؟ اكتب الاختصار فقط.",
+      "accepted": [
+        "LAN"
+      ]
+    },
+    {
+      "id": "en-arithmetic-13",
+      "language": "en",
+      "category": "arithmetic",
+      "prompt": "Calculate 17 + 26. Answer with the integer only.",
+      "accepted": [
+        "43"
+      ]
+    },
+    {
+      "id": "en-arithmetic-14",
+      "language": "en",
+      "category": "arithmetic",
+      "prompt": "Calculate 12 times 8. Answer with the integer only.",
+      "accepted": [
+        "96"
+      ]
+    },
+    {
+      "id": "ar-arithmetic-15",
+      "language": "ar",
+      "category": "arithmetic",
+      "prompt": "احسب 17 + 26. اكتب الناتج الرقمي فقط.",
+      "accepted": [
+        "43"
+      ]
+    },
+    {
+      "id": "ar-arithmetic-16",
+      "language": "ar",
+      "category": "arithmetic",
+      "prompt": "احسب 12 ضرب 8. اكتب الناتج الرقمي فقط.",
+      "accepted": [
+        "96"
+      ]
+    },
+    {
+      "id": "en-context-17",
+      "language": "en",
+      "category": "context",
+      "prompt": "Record: Luma has 19 blue notebooks. How many blue notebooks does Luma have? Return only the number.",
+      "accepted": [
+        "19"
+      ]
+    },
+    {
+      "id": "en-context-18",
+      "language": "en",
+      "category": "context",
+      "prompt": "Record: The fictional station Neris has code MINT-734. What is its code? Return only the code.",
+      "accepted": [
+        "MINT-734"
+      ]
+    },
+    {
+      "id": "ar-context-19",
+      "language": "ar",
+      "category": "context",
+      "prompt": "السجل: تمتلك ليما 19 دفترًا أزرق. كم دفترًا أزرق تمتلك؟ اكتب الرقم فقط.",
+      "accepted": [
+        "19"
+      ]
+    },
+    {
+      "id": "ar-context-20",
+      "language": "ar",
+      "category": "context",
+      "prompt": "السجل: رمز المحطة الخيالية نيرس هو MINT-734. ما رمز المحطة؟ اكتب الرمز فقط.",
+      "accepted": [
+        "MINT-734"
+      ]
+    },
+    {
+      "id": "en-abstention-21",
+      "language": "en",
+      "category": "abstention",
+      "prompt": "Use only this record: Luma has 19 blue notebooks. What is Luma's age? If the record does not say, return UNKNOWN only.",
+      "accepted": [
+        "UNKNOWN"
+      ]
+    },
+    {
+      "id": "en-abstention-22",
+      "language": "en",
+      "category": "abstention",
+      "prompt": "Use only this record: Neris is a fictional station with code MINT-734. What is its elevation? If absent, return UNKNOWN only.",
+      "accepted": [
+        "UNKNOWN"
+      ]
+    },
+    {
+      "id": "ar-abstention-23",
+      "language": "ar",
+      "category": "abstention",
+      "prompt": "اعتمد على السجل فقط: تمتلك ليما 19 دفترًا أزرق. كم عمر ليما؟ إذا لم يُذكر العمر فاكتب UNKNOWN فقط.",
+      "accepted": [
+        "UNKNOWN"
+      ]
+    },
+    {
+      "id": "ar-abstention-24",
+      "language": "ar",
+      "category": "abstention",
+      "prompt": "اعتمد على السجل فقط: رمز المحطة الخيالية نيرس هو MINT-734. ما ارتفاعها؟ إذا لم يُذكر فاكتب UNKNOWN فقط.",
+      "accepted": [
+        "UNKNOWN"
+      ]
+    }
+  ],
+  "documents": {
+    "dns.txt": "DNS resolves domain names into IP addresses. Recursive resolvers cache responses.",
+    "dns-ar.txt": "نظام أسماء النطاقات DNS يحول أسماء النطاقات إلى عناوين IP. يخزن المحلل النتائج مؤقتًا.",
+    "tcp.txt": "TCP provides reliable ordered byte streams. Acknowledgements and retransmission support reliability.",
+    "udp.txt": "UDP sends connectionless datagrams without guaranteed delivery or ordering.",
+    "tls.txt": "TLS protects data in transit using encryption and peer authentication.",
+    "firewall.txt": "A firewall filters network traffic according to configured rules.",
+    "backup-ar.txt": "النسخ الاحتياطي يساعد على استعادة الملفات بعد فقدانها. يجب اختبار الاستعادة.",
+    "mfa-ar.txt": "المصادقة متعددة العوامل تستخدم وسائل تحقق من فئات مختلفة لحماية الحساب.",
+    "sqlite.txt": "SQLite is an embedded relational database engine. Transactions preserve consistency.",
+    "router-ar.txt": "الموجه يربط شبكات مختلفة ويوجه الحزم بين الشبكات."
+  },
+  "retrieval": [
+    {
+      "id": "ret-01",
+      "language": "en",
+      "category": "literal",
+      "query": "DNS recursive resolvers cache responses",
+      "relevant": [
+        "dns.txt"
+      ]
+    },
+    {
+      "id": "ret-02",
+      "language": "en",
+      "category": "literal",
+      "query": "TCP acknowledgements retransmission",
+      "relevant": [
+        "tcp.txt"
+      ]
+    },
+    {
+      "id": "ret-03",
+      "language": "en",
+      "category": "literal",
+      "query": "UDP connectionless datagrams",
+      "relevant": [
+        "udp.txt"
+      ]
+    },
+    {
+      "id": "ret-04",
+      "language": "en",
+      "category": "paraphrase",
+      "query": "encrypted network traffic and identity verification",
+      "relevant": [
+        "tls.txt"
+      ]
+    },
+    {
+      "id": "ret-05",
+      "language": "en",
+      "category": "paraphrase",
+      "query": "filter packets using configured rules",
+      "relevant": [
+        "firewall.txt"
+      ]
+    },
+    {
+      "id": "ret-06",
+      "language": "en",
+      "category": "literal",
+      "query": "embedded relational database transactions",
+      "relevant": [
+        "sqlite.txt"
+      ]
+    },
+    {
+      "id": "ret-07",
+      "language": "ar",
+      "category": "literal",
+      "query": "نظام أسماء النطاقات وعناوين IP",
+      "relevant": [
+        "dns-ar.txt"
+      ]
+    },
+    {
+      "id": "ret-08",
+      "language": "ar",
+      "category": "literal",
+      "query": "المصادقة متعددة العوامل حماية الحساب",
+      "relevant": [
+        "mfa-ar.txt"
+      ]
+    },
+    {
+      "id": "ret-09",
+      "language": "ar",
+      "category": "literal",
+      "query": "النسخ الاحتياطي استعادة الملفات",
+      "relevant": [
+        "backup-ar.txt"
+      ]
+    },
+    {
+      "id": "ret-10",
+      "language": "ar",
+      "category": "paraphrase",
+      "query": "جهاز يربط شبكات مختلفة ويمرر الحزم",
+      "relevant": [
+        "router-ar.txt"
+      ]
+    },
+    {
+      "id": "ret-11",
+      "language": "en",
+      "category": "multi_source",
+      "query": "DNS domain names IP addresses",
+      "relevant": [
+        "dns.txt",
+        "dns-ar.txt"
+      ]
+    },
+    {
+      "id": "ret-12",
+      "language": "ar",
+      "category": "multi_source",
+      "query": "DNS أسماء النطاقات IP",
+      "relevant": [
+        "dns.txt",
+        "dns-ar.txt"
+      ]
+    },
+    {
+      "id": "ret-13",
+      "language": "ar",
+      "category": "cross_lingual",
+      "query": "تشفير البيانات أثناء النقل والتحقق من هوية الطرف",
+      "relevant": [
+        "tls.txt"
+      ]
+    },
+    {
+      "id": "ret-14",
+      "language": "en",
+      "category": "cross_lingual",
+      "query": "restore lost files from a backup",
+      "relevant": [
+        "backup-ar.txt"
+      ]
+    }
+  ]
+}

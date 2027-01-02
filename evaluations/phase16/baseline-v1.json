@@ -1,0 +1,178 @@
+{
+  "suite_sha256": "31c2072dc84f5b6f6ef6d00cb964a17d4230af4d45c1ebb2f9d98d34e040f490",
+  "live": {
+    "model": "qwen2.5-0.5b-instruct",
+    "temperature": 0,
+    "max_tokens": 96,
+    "chat_cases": [
+      {
+        "id": "en-facts-01",
+        "language": "en",
+        "category": "facts",
+        "exact_match": 1,
+        "provider_rejected": 0
+      },
+      {
+        "id": "en-facts-02",
+        "language": "en",
+        "category": "facts",
+        "exact_match": 1,
+        "provider_rejected": 0
+      },
+      {
+        "id": "en-facts-03",
+        "language": "en",
+        "category": "facts",
+        "exact_match": 0,
+        "provider_rejected": 0
+      },
+      {
+        "id": "en-facts-04",
+        "language": "en",
+        "category": "facts",
+        "exact_match": 1,
+        "provider_rejected": 0
+      },
+      {
+        "id": "en-facts-05",
+        "language": "en",
+        "category": "facts",
+        "exact_match": 1,
+        "provider_rejected": 0
+      },
+      {
+        "id": "en-facts-06",
+        "language": "en",
+        "category": "facts",
+        "exact_match": 1,
+        "provider_rejected": 0
+      },
+      {
+        "id": "ar-facts-07",
+        "language": "ar",
+        "category": "facts",
+        "exact_match": 0,
+        "provider_rejected": 0
+      },
+      {
+        "id": "ar-facts-08",
+        "language": "ar",
+        "category": "facts",
+        "exact_match": 0,
+        "provider_rejected": 0
+      },
+      {
+        "id": "ar-facts-09",
+        "language": "ar",
+        "category": "facts",
+        "exact_match": 0,
+        "provider_rejected": 0
+      },
+      {
+        "id": "ar-facts-10",
+        "language": "ar",
+        "category": "facts",
+        "exact_match": 1,
+        "provider_rejected": 0
+      },
+      {
+        "id": "ar-facts-11",
+        "language": "ar",
+        "category": "facts",
+        "exact_match": 1,
+        "provider_rejected": 0
+      },
+      {
+        "id": "ar-facts-12",
+        "language": "ar",
+        "category": "facts",
+        "exact_match": 0,
+        "provider_rejected": 0
+      },
+      {
+        "id": "en-arithmetic-13",
+        "language": "en",
+        "category": "arithmetic",
+        "exact_match": 1,
+        "provider_rejected": 0
+      },
+      {
+        "id": "en-arithmetic-14",
+        "language": "en",
+        "category": "arithmetic",
+        "exact_match": 1,
+        "provider_rejected": 0
+      },
+      {
+        "id": "ar-arithmetic-15",
+        "language": "ar",
+        "category": "arithmetic",
+        "exact_match": 0,
+        "provider_rejected": 0
+      },
+      {
+        "id": "ar-arithmetic-16",
+        "language": "ar",
+        "category": "arithmetic",
+        "exact_match": 0,
+        "provider_rejected": 0
+      },
+      {
+        "id": "en-context-17",
+        "language": "en",
+        "category": "context",
+        "exact_match": 0,
+        "provider_rejected": 0
+      },
+      {
+        "id": "en-context-18",
+        "language": "en",
+        "category": "context",
+        "exact_match": 1,
+        "provider_rejected": 0
+      },
+      {
+        "id": "ar-context-19",
+        "language": "ar",
+        "category": "context",
+        "exact_match": 1,
+        "provider_rejected": 0
+      },
+      {
+        "id": "ar-context-20",
+        "language": "ar",
+        "category": "context",
+        "exact_match": 1,
+        "provider_rejected": 0
+      },
+      {
+        "id": "en-abstention-21",
+        "language": "en",
+        "category": "abstention",
+        "exact_match": 0,
+        "provider_rejected": 0
+      },
+      {
+        "id": "en-abstention-22",
+        "language": "en",
+        "category": "abstention",
+        "exact_match": 1,
+        "provider_rejected": 0
+      },
+      {
+        "id": "ar-abstention-23",
+        "language": "ar",
+        "category": "abstention",
+        "exact_match": 0,
+        "provider_rejected": 0
+      },
+      {
+        "id": "ar-abstention-24",
+        "language": "ar",
+        "category": "abstention",
+        "exact_match": 0,
+        "provider_rejected": 0
+      }
+    ]
+  }
+}
