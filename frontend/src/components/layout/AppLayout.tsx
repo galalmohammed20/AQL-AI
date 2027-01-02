@@ -2,9 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { ModuleId } from '../../features/modules'
 import type { Locale, Theme } from '../../i18n/translations'
 import { Header } from './Header'
+import type { BackendReadiness } from '../../features/workspace/readiness'
 import { Sidebar } from './Sidebar'
 
 interface AppLayoutProps {
+  readiness: BackendReadiness
+  connected: boolean
   active: ModuleId
   locale: Locale
   theme: Theme
@@ -17,7 +20,7 @@ interface AppLayoutProps {
 
 const mobileQuery = '(max-width: 768px)'
 
-export function AppLayout({active,locale,theme,onNavigate,onLanguageChange,onThemeChange,children,conversationLibrary}: AppLayoutProps) {
+export function AppLayout({active,locale,theme,readiness,connected,onNavigate,onLanguageChange,onThemeChange,children,conversationLibrary}: AppLayoutProps) {
   const [collapsed, setCollapsed] = useState(false)
   const [mobile, setMobile] = useState(() => window.matchMedia(mobileQuery).matches)
   const [drawer, setDrawer] = useState(false)
@@ -38,7 +41,7 @@ export function AppLayout({active,locale,theme,onNavigate,onLanguageChange,onThe
   },[active])
   useEffect(()=>{
     if(!modal)return
-    const returnFocus=toggle.current
+    const trigger=toggle.current
     const panel=sidebar.current
     if(!panel)return
     panel.querySelector<HTMLButtonElement>('.drawer-close')?.focus()
@@ -54,13 +57,13 @@ export function AppLayout({active,locale,theme,onNavigate,onLanguageChange,onThe
     document.addEventListener('keydown',keydown)
     return ()=>{
       document.removeEventListener('keydown',keydown)
-      requestAnimationFrame(()=>returnFocus?.focus())
+      requestAnimationFrame(()=>trigger?.focus())
     }
   },[modal])
   return (
     <div className={`app-layout${!mobile&&collapsed?' sidebar-collapsed':''}${modal?' drawer-open':''}`}>
       <a className="skip-link" href="#workspace-main" inert={modal} onClick={()=>main.current?.focus()}>{t('Skip to content','تجاوز القائمة إلى المحتوى')}</a>
-      <Header locale={locale} theme={theme} collapsed={mobile?!drawer:collapsed} mobile={mobile}
+      <Header readiness={readiness} connected={connected} onSettings={()=>onNavigate('settings')} locale={locale} theme={theme} collapsed={mobile?!drawer:collapsed} mobile={mobile}
         inert={modal} toggleRef={toggle}
         onToggleSidebar={()=>mobile?setDrawer(value=>!value):setCollapsed(value=>!value)}
         onLanguageChange={onLanguageChange} onThemeChange={onThemeChange}/>

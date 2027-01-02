@@ -1,0 +1,9 @@
+.dart_tool/
+.flutter-plugins-dependencies
+build/
+android/
+ios/
+.idea/
+*.jks
+*.keystore
+key.properties

@@ -1,7 +1,12 @@
 import type { Ref } from 'react'
 import type { Locale, Theme } from '../../i18n/translations'
 
+import { readinessText, type BackendReadiness } from '../../features/workspace/readiness'
+
 interface HeaderProps {
+  readiness: BackendReadiness
+  connected: boolean
+  onSettings: () => void
   locale: Locale
   theme: Theme
   collapsed: boolean
@@ -15,6 +20,7 @@ interface HeaderProps {
 
 export function Header({
   locale,
+  readiness, connected, onSettings,
   theme,
   collapsed,
   mobile, inert, toggleRef,
@@ -30,7 +36,7 @@ export function Header({
           <span className="panel-icon" aria-hidden="true" />
         </button>
         <div className="brand-mark" aria-hidden="true">
-          AQL
+          <img src="/aql-icon-192.png" alt="" width={42} height={42}/>
         </div>
         <span className="brand-name" dir="ltr">
           AQL AI
@@ -38,6 +44,12 @@ export function Header({
       </div>
 
       <div className="header-actions">
+        <button type="button" className="workspace-status control-button" onClick={onSettings}
+          aria-label={readinessText(readiness, locale) + ' · ' + (connected ? (locale==='ar'?'مفتاح متحقق':'Key verified') : (locale==='ar'?'الاتصال مطلوب':'Connection required'))}
+          title={readinessText(readiness, locale)}>
+          <span className={`readiness-dot ${readiness}`} aria-hidden="true"/>
+          <span className="workspace-status-label">{readinessText(readiness, locale)}<small>{connected ? (locale==='ar'?'مفتاح متحقق':'Key verified') : (locale==='ar'?'الاتصال مطلوب':'Connection required')}</small></span>
+        </button>
         <button
           className="control-button"
           type="button"

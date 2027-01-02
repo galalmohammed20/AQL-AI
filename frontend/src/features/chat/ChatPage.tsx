@@ -1,3 +1,4 @@
+import { chatStarters } from '../workspace/starters'
 import { useEffect, useRef, useState } from 'react'
 
 import type { Locale } from '../../i18n/translations'
@@ -10,6 +11,7 @@ import { CopyButton, MessageContent } from './MessageContent'
 import type { useChat, ChatFailure } from './useChat'
 
 interface Props {
+  onSettings: () => void
   locale: Locale
   chat: ReturnType<typeof useChat>
   apiKey: string
@@ -80,7 +82,7 @@ function errorText(
   return translate(locale, ...messages[error])
 }
 
-export function ChatPage({ locale, chat, apiKey }: Props) {
+export function ChatPage({ locale, chat, apiKey, onSettings }: Props) {
   const t = (en: string, ar: string) =>
     translate(locale, en, ar)
 
@@ -97,11 +99,7 @@ export function ChatPage({ locale, chat, apiKey }: Props) {
   const followLatest = useRef(true)
   const maxMessage = chat.useRag ? 2000 : 4000
   const canSend = !uploading && !chat.busy && !chat.needsSync && Boolean(chat.draft.trim()) && Array.from(chat.draft.trim()).length <= maxMessage
-  const suggestions = [
-    t('Explain DNS in three points.', 'اشرح DNS في ثلاث نقاط.'),
-    t('Compare TCP and UDP.', 'قارن بين TCP و UDP.'),
-    t('Help me understand a Python function.', 'ساعدني في فهم دالة Python.'),
-  ]
+  const suggestions = chatStarters(locale)
 
   function sendMessage() {
     if (!canSend) return
@@ -245,19 +243,20 @@ export function ChatPage({ locale, chat, apiKey }: Props) {
       >
         {chat.messages.length === 0 && !chat.busy && (
           <div className="chat-empty">
-            <div className="empty-mark" aria-hidden="true">AQL</div>
+            <img className="welcome-logo" src="/aql-icon-192.png" alt="" width={60} height={60}/>
             <h2>
               {t('How can I help?', 'كيف يمكنني مساعدتك؟')}
             </h2>
-            <div className="suggestions">
+            {!apiKey && <button type="button" className="control-button welcome-connect" onClick={onSettings}>{t('Connect to your backend','اتصل بالخادم المحلي')}</button>}
+            <div className="suggestions starter-grid">
               {suggestions.map((suggestion) => (
-                <button type="button" className="suggestion-button" key={suggestion}
+                <button type="button" className="suggestion-button" key={suggestion.id} aria-label={suggestion.prompt}
                   onClick={() => {
                     if (chat.draft.trim() && !window.confirm(t('Replace the current draft?', 'استبدال المسودة الحالية؟'))) return
-                    chat.setDraft(suggestion)
+                    chat.setDraft(suggestion.prompt)
                     composerRef.current?.focus()
                   }}>
-                  <span>{suggestion}</span><span aria-hidden="true">↗</span>
+                  <span className="starter-symbol" aria-hidden="true">{suggestion.symbol}</span><span className="starter-copy"><strong>{suggestion.title}</strong><span>{suggestion.prompt}</span></span>
                 </button>
               ))}
             </div>

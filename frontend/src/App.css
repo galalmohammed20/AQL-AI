@@ -823,3 +823,35 @@ html, body, #root { height: 100%; min-height: 0; width: 100%; overflow: hidden; 
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto!important; animation-duration:0.01ms!important; transition-duration:0.01ms!important; }
 }
+
+/* AQL workspace and installable web experience */
+.brand-mark { background:transparent; }
+.chat-empty { width:min(100%,650px); }
+.brand-mark img { display:block; width:100%;height:100%;border-radius:inherit; }
+.workspace-status { display:flex;align-items:center;gap:.55rem;text-align:start; }
+.readiness-dot { width:.6rem;height:.6rem;border-radius:50%;background:#9ca3af;flex:none; }
+.readiness-dot.ready { background:#2dccb4; }
+.readiness-dot.unavailable { background:#e78488; }
+.workspace-status-label { display:grid;gap:.15rem;font-size:.76rem;line-height:1.15; }
+.workspace-status-label small { opacity:.75;font-size:.68rem; }
+.welcome-logo { display:block; border-radius:17px; margin:0 auto 12px; }
+.starter-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;width:min(100%,650px); }
+.starter-grid .suggestion-button { display:flex;align-items:flex-start;justify-content:flex-start;gap:.75rem;text-align:start;min-height:5rem;width:100%;padding:.85rem;white-space:normal; }
+.starter-symbol { color:var(--color-primary);font-size:1.35rem;flex:none; }
+.starter-copy { display:grid;gap:.3rem;min-width:0; }
+.starter-copy strong { font-size:.85rem; }
+.starter-copy span { font-size:.78rem;line-height:1.45;opacity:.85; }
+.welcome-connect { margin-block:.4rem; }
+.install-panel-title { display:flex;align-items:center;gap:.8rem; }
+.install-panel-title img { border-radius:12px;flex:none; }
+.install-panel-title h2,.install-panel-title p { margin:0; }
+.install-panel-title p { margin-top:.4rem; }
+.install-panel { display:grid;gap:1rem;justify-items:start; }
+@media(max-width:768px) {
+  .workspace-status-label { display:none; }
+  .workspace-status { min-width:40px;justify-content:center; }
+  .starter-grid { gap:.4rem; }
+  .starter-grid .suggestion-button { padding:.65rem;min-height:4.5rem;gap:.4rem; }
+  .starter-symbol { font-size:1rem; }
+}
+@media(max-width:370px) { .brand-name { display:none; } .starter-grid { grid-template-columns:1fr; } }

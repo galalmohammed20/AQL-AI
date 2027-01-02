@@ -1,0 +1,49 @@
+name: AQL AI Android test APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install fixed Flutter SDK
+        shell: bash
+        run: |
+          git clone --depth 1 --branch 3.35.7 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Create disposable Android scaffold
+        shell: bash
+        run: |
+          flutter --version
+          flutter config --no-analytics
+          flutter create --no-pub --platforms=android --org com.aql --project-name ai "$RUNNER_TEMP/aql_mobile"
+          python3 mobile/prepare_android.py "$RUNNER_TEMP/aql_mobile"
+      - name: Analyze and test
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/aql_mobile"
+          flutter pub get
+          flutter analyze
+          flutter test
+      - name: Build ARM64 test APK
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/aql_mobile"
+          flutter build apk --debug --target-platform android-arm64
+          mkdir -p "$RUNNER_TEMP/artifact"
+          cp build/app/outputs/flutter-apk/app-debug.apk "$RUNNER_TEMP/artifact/AQL-AI-v0.1.0-test-arm64.apk"
+          cd "$RUNNER_TEMP/artifact"
+          sha256sum AQL-AI-v0.1.0-test-arm64.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AQL-AI-v0.1.0-test-arm64
+          path: ${{ runner.temp }}/artifact/
+          if-no-files-found: error
+          retention-days: 14
