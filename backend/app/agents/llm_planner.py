@@ -5,6 +5,7 @@ import json
 from dataclasses import asdict
 
 from backend.app.core.schemas import Message
+from backend.app.agents.cidr_profile import PROFILES, extract_cidr
 
 from backend.app.rag.security import RAGSecurityPolicy
 
@@ -51,9 +52,13 @@ class LocalLLMPlanner(AgentPlanner):
         token_budget,
         *,
         references=(),
-        breaker=None
+        breaker=None,
+        cidr_profile: str = "model"
     ):
 
+        if cidr_profile not in PROFILES:
+            raise ValueError("Unknown CIDR profile")
+        self.cidr_profile = cidr_profile
         self.provider = provider
 
         self.registry = registry
@@ -162,6 +167,20 @@ class LocalLLMPlanner(AgentPlanner):
             raise ValueError(
                 "Required tool context exceeds budget"
             )
+
+        # Keep the existing parser, schema validation, executor and output guards.
+        # This route has no model call or network side effect.
+        if (
+            self.cidr_profile == "literal-cidr"
+            and definition.name == "network_info"
+            and not self.references
+        ):
+            literal = extract_cidr(request.goal)
+            if literal is not None:
+                return self.parse_action(json.dumps({
+                    "tool_name": definition.name,
+                    "arguments": {"network": literal}
+                }))
 
         def generate():
 

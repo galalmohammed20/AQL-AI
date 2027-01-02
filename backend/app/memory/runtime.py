@@ -34,7 +34,9 @@ def build_persistent_container(
     cloud_bindings: tuple[ProviderBinding, ...] = (),
     connectivity: ConnectivityState = ConnectivityState.UNKNOWN,
     knowledge_root: str | Path | None = None,
-    knowledge_database_path: str | Path | None = None
+    knowledge_database_path: str | Path | None = None,
+    prompt_profile: str = "baseline",
+    query_profile: str = "original"
 ) -> ApplicationContainer:
 
     path = (
@@ -67,7 +69,8 @@ def build_persistent_container(
         provider_name=provider_name,
         repository=repository,
         cloud_bindings=cloud_bindings,
-        connectivity=connectivity
+        connectivity=connectivity,
+        prompt_profile=prompt_profile
     )
 
     orchestrator = container.chat_service.orchestrator
@@ -90,7 +93,8 @@ def build_persistent_container(
 
         knowledge_service = build_knowledge_service(
             document_root=knowledge_root,
-            database_path=knowledge_database_path
+            database_path=knowledge_database_path,
+            query_profile=query_profile
         )
 
     return replace(

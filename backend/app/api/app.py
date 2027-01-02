@@ -1,5 +1,7 @@
 """AQL AI REST API application."""
 
+import os
+
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -126,6 +128,8 @@ from backend.app.memory.runtime import build_persistent_container
 def build_default_container():
 
     return build_persistent_container(
+        prompt_profile=os.environ.get("AQL_LOCAL_PROMPT_PROFILE", "baseline"),
+        query_profile=os.environ.get("AQL_RAG_QUERY_PROFILE", "original"),
         knowledge_root=BASE_DIR / "data" / "documents",
         knowledge_database_path=(
             BASE_DIR / "data" / "knowledge.sqlite3"

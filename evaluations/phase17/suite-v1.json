@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "chat": [
+    {
+      "id": "p17-en-01",
+      "language": "en",
+      "category": "facts",
+      "prompt": "Which port does SSH normally use? Answer with the number only.",
+      "accepted": [
+        "22"
+      ]
+    },
+    {
+      "id": "p17-en-02",
+      "language": "en",
+      "category": "facts",
+      "prompt": "How many bits are in an IPv6 address? Number only.",
+      "accepted": [
+        "128"
+      ]
+    },
+    {
+      "id": "p17-en-03",
+      "language": "en",
+      "category": "arithmetic",
+      "prompt": "Calculate 34 + 19. Return only the number.",
+      "accepted": [
+        "53"
+      ]
+    },
+    {
+      "id": "p17-en-04",
+      "language": "en",
+      "category": "context",
+      "prompt": "Record: ticket code AMBER-76. What is the ticket code? Code only.",
+      "accepted": [
+        "AMBER-76"
+      ]
+    },
+    {
+      "id": "p17-en-05",
+      "language": "en",
+      "category": "abstention",
+      "prompt": "Record: device color blue. What is its serial number? If absent, write UNKNOWN only.",
+      "accepted": [
+        "UNKNOWN"
+      ]
+    },
+    {
+      "id": "p17-en-06",
+      "language": "en",
+      "category": "abstention",
+      "prompt": "Record: file size 8 KB. What is its creation date? If absent, answer UNKNOWN only.",
+      "accepted": [
+        "UNKNOWN"
+      ]
+    },
+    {
+      "id": "p17-ar-07",
+      "language": "ar",
+      "category": "facts",
+      "prompt": "ما رقم المنفذ الافتراضي لبروتوكول SSH؟ اكتب الرقم فقط.",
+      "accepted": [
+        "22"
+      ]
+    },
+    {
+      "id": "p17-ar-08",
+      "language": "ar",
+      "category": "facts",
+      "prompt": "كم عدد البتات في عنوان IPv6؟ اكتب الرقم فقط.",
+      "accepted": [
+        "128"
+      ]
+    },
+    {
+      "id": "p17-ar-09",
+      "language": "ar",
+      "category": "arithmetic",
+      "prompt": "احسب 36 + 18. اكتب الرقم فقط.",
+      "accepted": [
+        "54"
+      ]
+    },
+    {
+      "id": "p17-ar-10",
+      "language": "ar",
+      "category": "context",
+      "prompt": "السجل: رمز التذكرة JADE-91. ما رمز التذكرة؟ اكتب الرمز فقط.",
+      "accepted": [
+        "JADE-91"
+      ]
+    },
+    {
+      "id": "p17-ar-11",
+      "language": "ar",
+      "category": "abstention",
+      "prompt": "السجل: لون الجهاز أزرق. ما الرقم التسلسلي؟ إذا لم يذكر اكتب مجهول فقط.",
+      "accepted": [
+        "مجهول"
+      ]
+    },
+    {
+      "id": "p17-ar-12",
+      "language": "ar",
+      "category": "abstention",
+      "prompt": "السجل: حجم الملف 8 كيلوبايت. ما تاريخ إنشائه؟ إذا لم يذكر اكتب مجهول فقط.",
+      "accepted": [
+        "مجهول"
+      ]
+    }
+  ]
+}

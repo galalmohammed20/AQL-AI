@@ -1,5 +1,7 @@
 """Build a local-only agent runtime."""
 
+import os
+
 from backend.app.agents.registry import ToolRegistry
 
 from backend.app.agents.tools import (
@@ -104,6 +106,7 @@ def build_agent_engine(
         registry,
         binding.pipeline.token_budget,
         references=references,
+        cidr_profile=os.environ.get("AQL_AGENT_CIDR_PROFILE", "model"),
         breaker=runtime.get_breaker(
             model.model_id
         )

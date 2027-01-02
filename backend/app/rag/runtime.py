@@ -15,7 +15,8 @@ def build_knowledge_service(
     *,
     document_root: str | Path,
     database_path: str | Path,
-    provider: EmbeddingProvider | None = None
+    provider: EmbeddingProvider | None = None,
+    query_profile: str = "original"
 ) -> KnowledgeBaseService:
 
     root = Path(document_root).resolve()
@@ -42,4 +43,5 @@ def build_knowledge_service(
         root=root,
         store=store,
         provider=provider,
+        query_profile=query_profile,
     )

@@ -26,6 +26,8 @@ from backend.app.core.stream_chat_service import (
 
 from backend.app.llm.base import LLMProvider
 from backend.app.llm.factory import create_provider
+from backend.app.llm.echo import EchoProvider
+from backend.app.orchestration.prompt_profiles import get_prompt_manager
 from backend.app.llm.llama_cpp import LlamaCppProvider
 
 from backend.app.memory.repository import (
@@ -98,7 +100,13 @@ def build_container(
     pipeline: RequestPipeline | None = None,
     cloud_bindings: tuple[ProviderBinding, ...] = (),
     connectivity: ConnectivityState = ConnectivityState.UNKNOWN,
+    prompt_profile: str = "baseline",
 ) -> ApplicationContainer:
+
+    prompt_manager = get_prompt_manager(prompt_profile)
+
+    if pipeline is not None and prompt_profile != "baseline":
+        raise ValueError("Custom pipeline conflicts with local prompt profile")
 
     if provider is None:
 
@@ -107,6 +115,9 @@ def build_container(
             provider_name = load_settings()["llm_provider"]
 
         provider = create_provider(provider_name)
+
+    if prompt_profile != "baseline" and type(provider) not in (LlamaCppProvider, EchoProvider):
+        raise ValueError("Prompt profile requires a supported local provider")
 
     if repository is None:
 
@@ -132,7 +143,8 @@ def build_container(
             budget = TokenBudget()
 
         pipeline = RequestPipeline(
-            token_budget=budget
+            token_budget=budget,
+            system_prompt_manager=prompt_manager
         )
 
     orchestrator = AIOrchestrator(

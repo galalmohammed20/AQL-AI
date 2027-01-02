@@ -24,6 +24,7 @@ from backend.app.rag.vector_search import VectorRetriever
 from backend.app.rag.hybrid_search import HybridRetriever
 from backend.app.rag.reranker import RerankedRetriever
 from backend.app.rag.retrieval_models import RetrievalHit
+from backend.app.rag.query_profiles import validate_profile, expand_query
 
 
 MAX_UPLOAD_BYTES = 256 * 1024
@@ -36,9 +37,12 @@ class KnowledgeBaseService:
         root: Path,
         store: KnowledgeStore,
         provider: EmbeddingProvider,
-        chunker: TextChunker | None = None
+        chunker: TextChunker | None = None,
+        *, query_profile: str = "original"
     ) -> None:
 
+        validate_profile(query_profile)
+        self.query_profile = query_profile
         self.store = store
 
         self.provider = provider
@@ -244,7 +248,7 @@ class KnowledgeBaseService:
             raise ValueError("Unsupported retrieval method")
 
         return retrievers[method].search(
-            query,
+            expand_query(query, self.query_profile),
             limit=limit
         )
 
